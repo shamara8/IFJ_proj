@@ -21,19 +21,18 @@ typedef enum symbolType{
     symbolFunc /**< Function */
 } symbolType;
 
+typedef struct funcData{
+        int parCount;
+        dataType* paramType;
+    } funcData;
+
 /**
  * @brief Data structure for storing symbol data
  */
 typedef struct symbolData{
     symbolType symbolType; /**< Symbol type (variable/function)*/
     dataType dataType; /**< Data type of the variable/function*/
-
-    union{ // TODO: okomentovat 
-        struct{
-            int parCount;
-            dataType* paramType;
-        } funcData;
-    } specifiedData;
+    funcData* funcData; // TODO 
 } symbolData;
 
 /**
@@ -53,15 +52,17 @@ typedef struct symtable{
     tableItem* items; /**< Pointer to the table items*/
     int capacity; /**< Maximum number of items in the table*/
     int size; /**< Current number of items in the table*/
-    symtable* parent; // TODO 
+    struct symtable* parent; // TODO 
 } symtable;
 
 /**
  *  TODO: okomentovat funkcie
  */
-symtable* tableInnit(int capacity);
+symtable* tableInit(int capacity);
 
 void tableDtor(symtable* table);
+
+void tableResize(symtable* table, int size);
 
 unsigned long hash(symtable* table, char* key);
 
