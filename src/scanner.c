@@ -41,7 +41,9 @@ void scannerDtor(Scanner* scanner){
 Token processToken(Scanner* scanner, tokenType type){
     Token token;
     token.type = type;
+    
     token.pos = scanner->pos;
+    token.pos.col -= scanner->tempTokenCount;
 
     switch(type){
         case TOK_INT:
@@ -77,6 +79,13 @@ tokenType getSymbolTokenType(char* token){
 char getNextChar(Scanner* scanner){
     char next = scanner->next;
     
+    if(next == '\n'){
+        scanner->pos.line++;
+        scanner->pos.col = 0;
+    } else if (next != '\0'){
+        scanner->pos.col++;
+    }
+
     if(scanner->in[scanner->inPos] == '\0'){
         scanner->next = '\0';
         return next;
@@ -84,12 +93,6 @@ char getNextChar(Scanner* scanner){
         scanner->next = scanner->in[scanner->inPos++];
     }
 
-    if(next == '\n'){
-        scanner->pos.line++;
-        scanner->pos.col = 0;
-    } else if (next != '\0'){
-        scanner->pos.col++;
-    }
     return next;
 }
 
@@ -103,12 +106,7 @@ void addCurToTempToken(Scanner* scanner, char cur){
     return;
 }
 
-bool isNum(char c){
-    if(c >= 48 && c <= 57)
-        return true;
-    return false;
-}
-
+//#TODO: poriesit aby dalo error pri nespravnom indentovani
 Token getNext(Scanner* scanner){
     Token token;
     while(true){
@@ -187,17 +185,29 @@ Token getNext(Scanner* scanner){
                         addCurToTempToken(scanner, cur);
                         scanner->state = doubleLoop;
                         break;
+                    
+                    case '0':
+                        addCurToTempToken(scanner, cur);
+                        scanner->state = zeroWait;
+                        break;
 
                     default:
                         
                         if(isalpha(cur) || cur == '_'){
+                            addCurToTempToken(scanner, cur);
                             scanner->state = idLoop;
                             break;
                         }
 
-                        if(isNum(cur) && cur != '0'){
+                        if(isdigit(cur) && cur != '0'){
+                            addCurToTempToken(scanner, cur);
                             scanner->state = integerLoop;
                             break;
+                        }
+
+                        if(cur == '\0'){
+                            token = processToken(scanner, TOK_EOF);
+                            return(token);
                         }
                         break;
 

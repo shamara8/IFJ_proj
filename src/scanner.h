@@ -216,13 +216,6 @@ char getNextChar(Scanner* scanner);
 void addCurToTempToken(Scanner* scanner, char cur);
 
 /**
- * @brief Checks if the given character is a digit
- * @param c Character to be checked
- * @return true if the character is a digit, false otherwise
- */
-bool isNum(char c);
-
-/**
  * @brief Main scanner function, processes the next token from the input
  * @param scanner Pointer to the scanner data structure
  * @return Token data structure of the next token
