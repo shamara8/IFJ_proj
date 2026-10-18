@@ -1,6 +1,8 @@
+#include <ctype.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "scanner.h"
 
@@ -9,14 +11,16 @@
 Scanner* scannerCtor(char* in){
     Scanner* scanner = malloc(sizeof(Scanner));
 
-    scanner->state         = start;
-    scanner->in            = in;
-    scanner->inPos         = 0;
-    scanner->cur           = 0;
-    scanner->line          = 0;
-    scanner->col           = 0;
-    scanner->tokenMaxCount = 256;
-    scanner->tempToken     = malloc(scanner->tokenMaxCount * sizeof(char));
+    scanner->state          = start;
+    scanner->in             = in;
+    scanner->inPos          = 0;
+    scanner->next           = in[scanner->inPos++];
+    scanner->pos.col        = 1;
+    scanner->pos.line       = 1;
+    scanner->tokenMaxCount  = 256;
+    scanner->tempToken      = malloc(scanner->tokenMaxCount * sizeof(char));
+    scanner->tempToken[0]   = '\0';
+    scanner->tempTokenCount = 0;
 
     //#TODO
 
@@ -31,4 +35,238 @@ void scannerDtor(Scanner* scanner){
         free(scanner);
     }
     return;
+}
+
+//!!!DANGER!!!: If the token is a string or identifier, this function creates a copy of the temporary token, therefore new allocated memory is created. This memory must be freed after use to avoid memory leaks.
+Token processToken(Scanner* scanner, tokenType type){
+    Token token;
+    token.type = type;
+    token.pos = scanner->pos;
+
+    switch(type){
+        case TOK_INT:
+            token.value.numI = atoi(scanner->tempToken);
+            break;
+        case TOK_DOUBLE:
+            token.value.numD = atof(scanner->tempToken);
+            break;
+        case TOK_STRING:
+        case TOK_ID:
+            token.value.str = strdup(scanner->tempToken);
+            break;
+        default:
+            break;
+    }
+
+    scanner->tempTokenCount = 0;
+    scanner->tempToken[0] = '\0';
+
+    return token;
+}
+
+tokenType getSymbolTokenType(char* token){
+    int symbolCount = sizeof(symbols) / sizeof(TokenAssign);
+    for(int i = 0; i < symbolCount; i++){
+        if(strcmp(symbols[i].name, token) == 0){
+            return symbols[i].type;
+        }
+    }
+    return TOK_ERR;
+}
+
+char getNextChar(Scanner* scanner){
+    char next = scanner->next;
+    
+    if(scanner->in[scanner->inPos] == '\0'){
+        scanner->next = '\0';
+        return next;
+    } else {
+        scanner->next = scanner->in[scanner->inPos++];
+    }
+
+    if(next == '\n'){
+        scanner->pos.line++;
+        scanner->pos.col = 0;
+    } else if (next != '\0'){
+        scanner->pos.col++;
+    }
+    return next;
+}
+
+void addCurToTempToken(Scanner* scanner, char cur){
+    if(scanner->tempTokenCount + 1 >= scanner->tokenMaxCount){
+        scanner->tokenMaxCount *= 2;
+        scanner->tempToken = realloc(scanner->tempToken, scanner->tokenMaxCount * sizeof(char));
+    }
+    scanner->tempToken[scanner->tempTokenCount++] = cur;
+    scanner->tempToken[scanner->tempTokenCount] = '\0';
+    return;
+}
+
+bool isNum(char c){
+    if(c >= 48 && c <= 57)
+        return true;
+    return false;
+}
+
+Token getNext(Scanner* scanner){
+    Token token;
+    while(true){
+        char cur = getNextChar(scanner);
+
+        switch(scanner->state){
+            case start:
+                switch(cur){
+                    // single character symbols
+                    case '(': case ')': case '{': case '}': case '[': case ']':
+                    case '&': case '^': case '*': case '#': case '@': case '+':
+                    case '-': case ':': case ';': case '%': case ',': case '\'':
+                        addCurToTempToken(scanner, cur);
+
+                        tokenType symbolTokenType = getSymbolTokenType(scanner->tempToken);
+                        token = processToken(scanner, symbolTokenType);
+                        
+                        return(token);
+                        break;
+                    
+                    case '!':
+                        // if the next character is '=', wait for it, else return an error
+                        addCurToTempToken(scanner, cur);
+                        if(scanner->next == '='){
+                            scanner->state = waitEx;
+                            break;
+                        }
+                        token = processToken(scanner, TOK_ERR);
+
+                        return(token);
+                        break;
+
+                    case '<':
+                        addCurToTempToken(scanner, cur);
+                        if(scanner->next == '='){
+                            scanner->state = waitLT;
+                            break;
+                        }
+                        token = processToken(scanner, TOK_LT);
+
+                        return(token);
+                        break;
+
+                    case '>':
+                    addCurToTempToken(scanner, cur);
+                        if(scanner->next == '='){
+                            scanner->state = waitGT;
+                            break;
+                        }
+                        token = processToken(scanner, TOK_GT);
+
+                        return(token);
+                        break;
+                    
+                    case '=':
+                        addCurToTempToken(scanner, cur);
+                        if(scanner->next == '='){
+                            scanner->state = waitEq;
+                            break;
+                        }
+                        token = processToken(scanner, TOK_ASSIGN);
+
+                        return(token);
+                        break;
+                    
+                    case '\"': //??????? ma tu byt " alebo \"
+                        // addCurToTempToken(scanner, cur);
+                        scanner->state = stringWait;
+                        break;
+                    
+                    case '/':
+                        scanner->state = commentWait;
+                        break;
+                    
+                    case '.':
+                        addCurToTempToken(scanner, cur);
+                        scanner->state = doubleLoop;
+                        break;
+
+                    default:
+                        
+                        if(isalpha(cur) || cur == '_'){
+                            scanner->state = idLoop;
+                            break;
+                        }
+
+                        if(isNum(cur) && cur != '0'){
+                            scanner->state = integerLoop;
+                            break;
+                        }
+                        break;
+
+                    //#TODO
+                }
+                break;
+            case waitEq:
+                //#TODO
+                break;
+            case waitEx:
+                //#TODO
+                break;
+            case waitLT:
+                //#TODO
+                break;
+            case waitGT:
+                //#TODO
+                break;
+            case stringWait:
+                //#TODO
+                break;
+            case stringLoop:
+                //#TODO
+                break;
+            case stringLoopMultiline:
+                //#TODO
+                break;
+            case stringEscSeq:
+                //#TODO
+                break;
+            case commentWait:
+                //#TODO
+                break;
+            case commentLoop:
+                //#TODO
+                break;
+            case commentBlockLoop:
+                //#TODO
+                break;
+            case commentBlockWaitAsterisk:
+                //#TODO
+                break;
+            case commentBlockWaitSlash:
+                //#TODO
+                break;
+            case integerLoop:
+                //#TODO
+                break;
+            case doubleLoop:
+                //#TODO
+                break;
+            case expStart:
+                //#TODO
+                break;
+            case expSign:
+                //#TODO
+                break;
+            case expLoop:
+                //#TODO
+                break;
+            case zeroWait:
+                //#TODO
+                break;
+            case idLoop:
+                //#TODO
+                break;
+            default:
+                //#TODO
+                break;
+        }
+    }
 }

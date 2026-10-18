@@ -47,17 +47,20 @@ typedef enum tokenType {
     TOK_KW_IF, TOK_KW_IMPORT, TOK_KW_INT, TOK_KW_RETURN,
     TOK_KW_STRING, TOK_KW_THEN, TOK_KW_UNIT, TOK_KW_VAL,
     TOK_KW_VAR, TOK_KW_WHILE, TOK_KW_BOOL, TOK_KW_FOR,
-    
+    TOK_KW_TRUE, TOK_KW_FALSE,
+
     // data types
     TOK_STRING,
     TOK_INT,
     TOK_DOUBLE,
 
+    TOK_ID,
+
     // operators and symbols
     TOK_EQ, TOK_NEQ, TOK_LT, TOK_GT, TOK_LE, TOK_GE,
     TOK_PLUS, TOK_MINUS, TOK_MUL, TOK_DIV,
     TOK_ASSIGN, TOK_AMPERSAND, TOK_POW, TOK_POUND,
-    TOK_AT, TOK_COLON, TOK_SEMICOLON, TOK_PERCENT,
+    TOK_AT, TOK_COLON, TOK_SEMICOLON, TOK_PERCENT, TOK_COMMA,
 
     TOK_L_PARENTHESES, TOK_R_PARENTHESES,   /**< Left and right parentheses () */
     TOK_L_BRACKET, TOK_R_BRACKET,           /**< Left and right brackets [] */
@@ -66,13 +69,13 @@ typedef enum tokenType {
 } tokenType;
 
 /**
- * @brief Data structure for storing current position in the input string
+ * @brief Data structure for tracking current position in the input file
  */
 typedef struct curPos{
     int line, col;
 } curPos;
 
-/**
+/**addCurToTempToken(scanner, cur);
  * @brief Data structure for storing scanner data
  */
 typedef struct Scanner{
@@ -107,6 +110,69 @@ typedef struct Token{
 } Token;
 
 /**
+ * @brief Data structure for assigning token types to keywords and symbols
+ */
+typedef struct TokenAssign{
+    char* name;
+    tokenType type;
+} TokenAssign;
+
+
+/**
+ * @brief Array of keywords and their corresponding token types
+ */
+static const TokenAssign keywords[] = {
+    {"def", TOK_KW_DEF},
+    {"do", TOK_KW_DO},
+    {"Double", TOK_KW_DOUBLE},
+    {"else", TOK_KW_ELSE},
+    {"if", TOK_KW_IF},
+    {"import", TOK_KW_IMPORT},
+    {"Int", TOK_KW_INT},
+    {"return", TOK_KW_RETURN},
+    {"String", TOK_KW_STRING},
+    {"then", TOK_KW_THEN},
+    {"Unit", TOK_KW_UNIT},
+    {"val", TOK_KW_VAL},
+    {"var", TOK_KW_VAR},
+    {"while", TOK_KW_WHILE},
+    {"Bool", TOK_KW_BOOL},
+    {"for", TOK_KW_FOR},
+    {"true", TOK_KW_TRUE},
+    {"false", TOK_KW_FALSE}
+};
+
+/**
+ * @brief Array of symbols and their corresponding token types
+ */
+static const TokenAssign symbols[] = {
+    {"==", TOK_EQ},
+    {"!=", TOK_NEQ},
+    {"<", TOK_LT},
+    {">", TOK_GT},
+    {"<=", TOK_LE},
+    {">=", TOK_GE},
+    {"+", TOK_PLUS},
+    {"-", TOK_MINUS},
+    {"*", TOK_MUL},
+    {"/", TOK_DIV},
+    {"=", TOK_ASSIGN},
+    {"&", TOK_AMPERSAND},
+    {"^", TOK_POW},
+    {"#", TOK_POUND},
+    {"@", TOK_AT},
+    {":", TOK_COLON},
+    {";", TOK_SEMICOLON},
+    {"%", TOK_PERCENT},
+    {",", TOK_COMMA},
+
+    {"(", TOK_L_PARENTHESES}, {")", TOK_R_PARENTHESES},
+    {"[", TOK_L_BRACKET},     {"]", TOK_R_BRACKET},
+    {"{", TOK_L_BRACES},      {"}", TOK_R_BRACES}
+};
+
+
+/**
  * @brief Constructor for the Scanner struct
  * @param in The input string to scan
  * @return A pointer to the initialized Scanner struct
@@ -118,3 +184,47 @@ Scanner* scannerCtor(char* in);
  * @param scanner The Scanner struct to destroy
  */
 void scannerDtor(Scanner* scanner);
+
+/**
+ * @brief Processes the current token and returns a Token data structure
+ * @param scanner Pointer to the scanner data structure
+ * @param type Type of the token to be processed
+ * @return Token data structure
+ * !!!DANGER!!!: If the token is a string or identifier, this function creates a copy of the temporary token, therefore new allocated memory is created. This memory must be freed after use to avoid memory leaks.
+ */
+Token processToken(Scanner* scanner, tokenType type);
+
+/**
+ * @brief Returns the token type of the given symbol
+ * @param token Symbol to be checked
+ * @return Token type of the symbol
+ */
+tokenType getSymbolTokenType(char* token);
+
+/**
+ * @brief Returns the next character from the input string and updates the scanner state
+ * @param scanner Pointer to the scanner data structure
+ * @return Next character from the input string
+ */
+char getNextChar(Scanner* scanner);
+
+/**
+ * @brief Adds the current character to the temporary token
+ * @param scanner Pointer to the scanner data structure
+ * @param cur Current character to be added
+ */
+void addCurToTempToken(Scanner* scanner, char cur);
+
+/**
+ * @brief Checks if the given character is a digit
+ * @param c Character to be checked
+ * @return true if the character is a digit, false otherwise
+ */
+bool isNum(char c);
+
+/**
+ * @brief Main scanner function, processes the next token from the input
+ * @param scanner Pointer to the scanner data structure
+ * @return Token data structure of the next token
+ */
+Token getNext(Scanner* scanner);
