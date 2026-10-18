@@ -19,7 +19,7 @@ typedef enum scannerState {
 
     commentWait,                /**< After getting '/',  waiting for '/' or '*' */
     commentLoop,                /**< After getting '//', waiting for comment or newline */
-    commentBlockLoop,           /**< After getting '/*', waiting for comment or '* /', supports nested comments */
+    commentBlockLoop,           /**< After getting '/'and'*', waiting for comment or '*'and'/', supports nested comments */
     commentBlockWaitAsterisk,   /**< After getting '*',  waiting for '/' */
     commentBlockWaitSlash,      /**< After getting '/',  waiting for '*' */
 
@@ -98,3 +98,16 @@ typedef struct Token{
     } value; /**< Token value */
 
 } Token;
+
+/**
+ * @brief Constructor for the Scanner struct
+ * @param in The input string to scan
+ * @return A pointer to the initialized Scanner struct
+ */
+Scanner* scannerCtor(char* in);
+
+/**
+ * @brief Destructor for the Scanner struct
+ * @param scanner The Scanner struct to destroy
+ */
+void scannerDtor(Scanner* scanner);
