@@ -65,6 +65,12 @@ typedef enum tokenType {
 
 } tokenType;
 
+/**
+ * @brief Data structure for storing current position in the input string
+ */
+typedef struct curPos{
+    int line, col;
+} curPos;
 
 /**
  * @brief Data structure for storing scanner data
@@ -74,11 +80,12 @@ typedef struct Scanner{
 
     char* in;  /**< Input string */
     int inPos; /**< Current position in the input string */
-    char cur;  /**< Current unprocessed character */
+    char next;  /**< Current unprocessed character */
 
-    int line, col; /**< Line and column of current processed character */
+    curPos pos; /**< Current position in the input string */
+
     char* tempToken; /**< Temporary token for processing */
-
+    int tempTokenCount; /**< Number of characters in the temporary token */
     int tokenMaxCount; /**< Number of characters in the current token */
 
 } Scanner;
@@ -89,7 +96,7 @@ typedef struct Scanner{
 typedef struct Token{
     tokenType type;
 
-    int line, col; /**< Line and column of the token */
+    curPos pos; /**< Line and column of the token */
 
     union {
         char* str;
