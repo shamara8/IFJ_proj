@@ -1,5 +1,6 @@
 #include "temp.h"
 
+#include <stdbool.h>
 
 /**
  * @brief Enum used to define the state of the scanner
@@ -31,7 +32,9 @@ typedef enum scannerState {
     
     zeroWait,           /**< After getting '0', waiting for '.' or 'e/E' */
 
-    idLoop              /**< After getting a letter or '_', waiting for a letter, digit or '_' */
+    idLoop,             /**< After getting a letter or '_', waiting for a letter, digit or '_' */
+
+    waitIndent      /**< After getting a newline, waiting for indentation or dedentation */
 
 } scannerState;
 
@@ -64,7 +67,9 @@ typedef enum tokenType {
 
     TOK_L_PARENTHESES, TOK_R_PARENTHESES,   /**< Left and right parentheses () */
     TOK_L_BRACKET, TOK_R_BRACKET,           /**< Left and right brackets [] */
-    TOK_L_BRACES, TOK_R_BRACES              /**< Left and right braces {} */
+    TOK_L_BRACES, TOK_R_BRACES,             /**< Left and right braces {} */
+
+    TOK_INDENT, TOK_DEDENT, TOK_NEWLINE
 
 } tokenType;
 
@@ -75,7 +80,7 @@ typedef struct curPos{
     int line, col;
 } curPos;
 
-/**addCurToTempToken(scanner, cur);
+/**
  * @brief Data structure for storing scanner data
  */
 typedef struct Scanner{
@@ -83,15 +88,25 @@ typedef struct Scanner{
 
     char* in;  /**< Input string */
     int inPos; /**< Current position in the input string */
+    char cur;  /**< Current character being processed */
     char next;  /**< Current unprocessed character */
+    bool advance; /**< Flag indicating if the scanner should advance to the next character */
 
-    curPos pos; /**< Current position in the input string */
+    curPos curPos; /**< Current position in the input string */
+    curPos tokenPos; /**< Position of the current token */
 
     char* tempToken; /**< Temporary token for processing */
     int tempTokenCount; /**< Number of characters in the temporary token */
     int tokenMaxCount; /**< Number of characters in the current token */
 
+    int currentIndent; /**< Current indentation level */
+    int lineStartCount; /**< Number of whitespaces at the beginning of the line */
+    bool lineStart; /**< Flag indicating if the scanner is at the beginning of a line */
+    int parenDepth; /**< Depth of parentheses, brackets and braces */
+
 } Scanner;
+
+
 
 /**
  * @brief Data structure for storing token data
@@ -186,6 +201,12 @@ Scanner* scannerCtor(char* in);
 void scannerDtor(Scanner* scanner);
 
 /**
+ * @brief Destructor for the Token struct
+ * @param token The Token struct to destroy
+ */
+void tokenDtor(Token token);
+
+/**
  * @brief Processes the current token and returns a Token data structure
  * @param scanner Pointer to the scanner data structure
  * @param type Type of the token to be processed
@@ -213,7 +234,7 @@ char getNextChar(Scanner* scanner);
  * @param scanner Pointer to the scanner data structure
  * @param cur Current character to be added
  */
-void addCurToTempToken(Scanner* scanner, char cur);
+void addCurToTempToken(Scanner* scanner);
 
 /**
  * @brief Main scanner function, processes the next token from the input
