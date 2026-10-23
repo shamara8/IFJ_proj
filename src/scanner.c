@@ -30,6 +30,7 @@ Scanner* scannerCtor(char* in){
     scanner->parenDepth     = 0;
     scanner->commentDepth   = 0;
     scanner->commentNewline = false;
+    scanner->doubleLength   = -1;
 
     //#TODO
 
@@ -46,9 +47,11 @@ void scannerDtor(Scanner* scanner){
     return;
 }
 
-void tokenDtor(Token token){
-    if(token.value.str != NULL){
-        free(token.value.str);
+void tokenDtor(Token* token){
+    if(token->type == TOK_STRING || token->type == TOK_ID){
+        if(token->value.str != NULL){
+            free(token->value.str);
+        }
     }
     return;
 }
@@ -214,7 +217,8 @@ Token getNext(Scanner* scanner){
                     
                     case '.':
                         addCurToTempToken(scanner);
-                        scanner->state = doubleLoop;
+                        scanner->state = numberLoop;
+                        scanner->doubleLength = 0;
                         break;
                     
                     case '0':
@@ -254,7 +258,8 @@ Token getNext(Scanner* scanner){
 
                         if(isdigit(scanner->cur) && scanner->cur != '0'){
                             addCurToTempToken(scanner);
-                            scanner->state = integerLoop;
+                            scanner->state = numberLoop;
+                            scanner->doubleLength = -1;
                             break;
                         }
                 }
@@ -602,23 +607,138 @@ Token getNext(Scanner* scanner){
                         break;
                 }
                 break;
-            case integerLoop:
-                //#TODO
+
+            // Handle integers, or floating-point numbers if an '.' is accepted
+            case numberLoop:
+                switch(scanner->cur){
+                    case '.':
+                        addCurToTempToken(scanner);
+                        if(scanner->doubleLength >= 0){
+                            token = processToken(scanner, TOK_ERR);
+                            return(token);
+                        }
+                        scanner->doubleLength++;
+                        break;
+                    case 'e': case 'E':
+                        addCurToTempToken(scanner);
+                        scanner->state = expStart;
+                        break;
+                    default:
+                        if(isdigit(scanner->cur)){
+                            if (scanner->doubleLength != -1) {
+                                scanner->doubleLength++;
+                            }
+                            addCurToTempToken(scanner);
+                        } else if (scanner->cur == '_') {
+                            scanner->state = numberLoopAfterUnderscore;
+                            break;
+                        } else {
+                            if(scanner->doubleLength == 0){
+                                token = processToken(scanner, TOK_ERR);
+                                return(token);
+                            } else if (scanner->doubleLength >= 1){
+                                token = processToken(scanner, TOK_DOUBLE);
+                            } else {
+                                token = processToken(scanner, TOK_INT);
+                            }
+                            scanner->state = start;
+                            scanner->advance = false; // Do not advance, since the current character is not part of the token
+                            return(token);
+                        }
+                        break;
+                }
                 break;
-            case doubleLoop:
-                //#TODO
+            
+            // Handle numbers after an underscore in a number
+            case numberLoopAfterUnderscore:
+                if(isdigit(scanner->cur)){
+                    addCurToTempToken(scanner);
+                    scanner->state = numberLoop;
+                } else {
+                    token = processToken(scanner, TOK_ERR);
+                    return(token);
+                }
                 break;
+
+            // Start of exponent part of a number, after 'e' or 'E' is accepted
             case expStart:
-                //#TODO
+                switch(scanner->cur){
+                    case '+': case '-':
+                        addCurToTempToken(scanner);
+                        scanner->state = expSign;
+                        break;
+                    default:
+                        if(isdigit(scanner->cur)){
+                            addCurToTempToken(scanner);
+                            scanner->state = expLoop;
+                        } else {
+                            token = processToken(scanner, TOK_ERR);
+                            return(token);
+                        }
+                        break;
+                }
                 break;
+            
+            // Only accept digits after '+' or '-' in the exponent part of a number
             case expSign:
-                //#TODO
+                if(isdigit(scanner->cur)){
+                    addCurToTempToken(scanner);
+                    scanner->state = expLoop;
+                } else {
+                    token = processToken(scanner, TOK_ERR);
+                    return(token);
+                }
                 break;
+            
+            // Handle exponent numbers (integers and floating-point numbers)
             case expLoop:
-                //#TODO
+                if(isdigit(scanner->cur)){
+                    addCurToTempToken(scanner);
+                } else if (scanner->cur == '_') {
+                    scanner->state = expLoopAfterUnderscore;
+                } else {
+                    token = processToken(scanner, TOK_DOUBLE);
+                    scanner->state = start;
+                    scanner->advance = false; // Do not advance, since the current character is not part of the token
+                    return(token);
+                }
                 break;
+            
+            // Handle exponent numbers after an underscore in the exponent part of a number
+            case expLoopAfterUnderscore:
+                if(isdigit(scanner->cur)){
+                    addCurToTempToken(scanner);
+                    scanner->state = expLoop;
+                } else {
+                    token = processToken(scanner, TOK_ERR);
+                    return(token);
+                }
+                break;
+
+            // Handle numbers starting with '0' (cant be integer-only, either floating-point or exponent)
             case zeroWait:
-                //#TODO
+                switch(scanner->cur){
+                    case '.':
+                        addCurToTempToken(scanner);
+                        scanner->doubleLength = 0;
+                        scanner->state = numberLoop;
+                        break;
+                    case 'e': case 'E':
+                        addCurToTempToken(scanner);
+                        scanner->state = expStart;
+                        break;
+                    default:
+                        if(isdigit(scanner->cur) || scanner->cur == '_'){
+                            token = processToken(scanner, TOK_ERR);
+                            return(token);
+                        } else {
+                            token = processToken(scanner, TOK_INT);
+                            scanner->state = start;
+                            scanner->advance = false; // Do not advance, since the current character is not part of the token
+                            return(token);
+                        }
+                        break;
+                }
                 break;
             case idLoop:
                 //#TODO

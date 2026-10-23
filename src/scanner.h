@@ -24,12 +24,13 @@ typedef enum scannerState {
     commentBlockWaitAsterisk,   /**< After getting '*',  waiting for '/' */
     commentBlockWaitSlash,      /**< After getting '/',  waiting for '*' */
 
-    integerLoop,        /**< After getting a digit,           waiting for digit, '_', '.' or 'e/E' */
-    doubleLoop,         /**< After getting '.', waiting for digit, '_' or 'e/E' */
-    expStart,           /**< After getting 'e/E',             waiting for digit or '+', '-' or a digit */
-    expSign,            /**< After getting '+' or '-',        waiting for digit */
-    expLoop,            /**< After getting 'e/E' and a digit, waiting for digit or '_' */
-    
+    numberLoop,                 /**< After getting a digit or '.',    waiting for digit, '_', '.' or 'e/E' */
+    numberLoopAfterUnderscore,  /**< After getting a '_',            waiting for digit, '.', or 'e/E' */
+    expStart,                   /**< After getting 'e/E',             waiting for digit or '+', '-' or a digit */
+    expSign,                    /**< After getting '+' or '-',        waiting for digit */
+    expLoop,                    /**< After getting 'e/E' and a digit, waiting for digit or '_' */
+    expLoopAfterUnderscore,     /**< After getting 'e/E' and a '_',   waiting for digit */
+
     zeroWait,           /**< After getting '0', waiting for '.' or 'e/E' */
 
     idLoop,             /**< After getting a letter or '_', waiting for a letter, digit or '_' */
@@ -103,8 +104,11 @@ typedef struct Scanner{
     int lineStartCount; /**< Number of whitespaces at the beginning of the line */
     bool lineStart; /**< Flag indicating if the scanner is at the beginning of a line */
     int parenDepth; /**< Depth of parentheses, brackets and braces */
+    
     int commentDepth; /**< Depth of nested block comments */
     bool commentNewline; /**< Flag indicating if a newline was encountered inside a comment */
+    
+    int doubleLength; /**< Length of the double (-1 if not a double, 0 if '.' accepted but no number after it, > 0 if a number follows the decimal point) */
 
 } Scanner;
 
