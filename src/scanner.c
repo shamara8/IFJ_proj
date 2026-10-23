@@ -28,6 +28,8 @@ Scanner* scannerCtor(char* in){
     scanner->lineStartCount = 0;
     scanner->lineStart      = true;
     scanner->parenDepth     = 0;
+    scanner->commentDepth   = 0;
+    scanner->commentNewline = false;
 
     //#TODO
 
@@ -129,6 +131,7 @@ Token getNext(Scanner* scanner){
         }
 
         switch(scanner->state){
+            // Start state, where tokens start to be processeed
             case start:
                 scanner->tokenPos = scanner->curPos;
                 switch(scanner->cur){
@@ -256,6 +259,8 @@ Token getNext(Scanner* scanner){
                         }
                 }
                 break;
+
+            // Handle indentation and dedentation after a newline
             case waitIndent:
                 scanner->tokenPos = scanner->curPos;
                 switch(scanner->cur){
@@ -304,6 +309,8 @@ Token getNext(Scanner* scanner){
                         }
                 }
                 break;
+
+            // Handle multi-character symbols and operators
             case waitEq:
                 switch (scanner->cur){
                     case '=':
@@ -319,6 +326,7 @@ Token getNext(Scanner* scanner){
                         break;
                 }
                 break;
+            
             case waitEx:
                 switch (scanner->cur){
                     case '=':
@@ -334,6 +342,7 @@ Token getNext(Scanner* scanner){
                         break;
                 }
                 break;
+            
             case waitLT:
                 switch (scanner->cur){
                     case '=':
@@ -349,6 +358,7 @@ Token getNext(Scanner* scanner){
                         break;
                 }
                 break;
+            
             case waitGT:
                 switch (scanner->cur){
                     case '=':
@@ -364,32 +374,233 @@ Token getNext(Scanner* scanner){
                         break;
                 }
                 break;
+
+            // Handle string start with multiple quotes and escape sequences
             case stringWait:
-                //#TODO
+                switch (scanner->cur){
+                    case '"':
+                        if(scanner->next == '"'){
+                            scanner->cur = getNextChar(scanner);
+                            
+                            scanner->state = stringLoopMultiline;
+                            break;
+                        }
+
+                        scanner->state = start;
+                        token = processToken(scanner, TOK_STRING);
+                        return(token);
+                        break;
+                    case '\\':
+                        // addCurToTempToken(scanner);
+                        scanner->state = stringEscSeq;
+                        break;
+                    case '\0':
+                        token = processToken(scanner, TOK_ERR);
+                        return(token);
+                        break;
+                    default:
+                        addCurToTempToken(scanner);
+                        scanner->state = stringLoop;
+                        break;
+                }
                 break;
+            
+            // Handle the body of the strign, with escape sequences
             case stringLoop:
-                //#TODO
+                switch (scanner->cur){
+                    case '"':
+                        scanner->state = start;
+                        token = processToken(scanner, TOK_STRING);
+                        return(token);
+                        break;
+                    case '\\':
+                        scanner->state = stringEscSeq;
+                        break;
+                    case '\0': case '\n':
+                        token = processToken(scanner, TOK_ERR);
+                        return(token);
+                        break;
+                    default:
+                        addCurToTempToken(scanner);
+                        break;
+                }
                 break;
+            
+            // Handle the body of the multilien string (escape sequences ignored)
             case stringLoopMultiline:
-                //#TODO
+                switch (scanner->cur){
+                    case '"':
+                        if(scanner->tempTokenCount > 0 &&
+                           scanner->next == '"' &&
+                           scanner->tempToken[scanner->tempTokenCount - 1] == '"'){
+                            
+                            scanner->tempTokenCount--;
+                            scanner->cur = getNextChar(scanner);
+                            
+                            scanner->state = start;
+                            token = processToken(scanner, TOK_STRING);
+                            return(token);
+                            break;
+                        }
+                        addCurToTempToken(scanner);
+                        break;
+                    case '\0':
+                        token = processToken(scanner, TOK_ERR);
+                        return(token);
+                        break;
+                    default:
+                        addCurToTempToken(scanner);
+                        break;
+                }
                 break;
+
+            // Handle escape sequences in strings
             case stringEscSeq:
-                //#TODO
+                switch (scanner->cur){
+                    case 'n': case 'r': case 't': case '"': case '\\':
+                        scanner->cur = (scanner->cur == 'n') ? '\n' :
+                                       (scanner->cur == 'r') ? '\r' :
+                                       (scanner->cur == 't') ? '\t' :
+                                       (scanner->cur == '"') ? '"'  : '\\';
+                        addCurToTempToken(scanner);
+                        scanner->state = stringLoop;
+                        break;
+                    default:
+                        token = processToken(scanner, TOK_ERR);
+                        return(token);
+                        break;
+                }
                 break;
+
+            // Handle comments - got '/' and waiting for '/' or '*'
             case commentWait:
-                //#TODO
+                switch (scanner->cur){
+                    case '/':
+                        scanner->state = commentLoop;
+                        break;
+                    case '*':
+                        scanner->commentDepth++; // Increment depth for nested block comments
+                        scanner->state = commentBlockLoop;
+                        break;
+                    default:
+                        scanner->state = start;
+                        scanner->advance = false;
+                        
+                        token = processToken(scanner, TOK_DIV);
+                        return(token);
+                        break;
+                }
                 break;
+            
+            // Handle single-line comments - got '//' and waiting for comment or newline
             case commentLoop:
-                //#TODO
+                switch (scanner->cur){
+                    case '\n':
+                        scanner->state = waitIndent;
+                        scanner->lineStart = true; // Set lineStart to true after a newline
+                        scanner->lineStartCount = 0; // Reset lineStartCount after a newline
+                        
+                        if (scanner->parenDepth > 0) {
+                            break; // ignore newlines inside parentheses, brackets, and braces
+                        }
+                        
+                        token = processToken(scanner, TOK_NEWLINE);
+                        return(token);
+                        break;
+                    case '\0':
+                        token = processToken(scanner, TOK_EOF);
+                        scanner->lineStart = true; // Reset lineStart for the next line
+                        return(token);
+                        break;
+                    default:
+                        break; // Ignore all other characters in single-line comments
+                }
                 break;
+
+            // Handle multi-line comments - got '/*' and waiting for comment or '*/'
             case commentBlockLoop:
-                //#TODO
+                switch(scanner->cur){
+                    case '*':
+                        scanner->state = commentBlockWaitAsterisk;
+                        break;
+                    case '/':
+                        scanner->state = commentBlockWaitSlash;
+                        break;
+                    case '\n':
+                        scanner->commentNewline = true; // Set the flag to indicate a newline was encountered
+                        break;
+                    case '\0':
+                        token = processToken(scanner, TOK_ERR);
+                        return(token);
+                        break;
+                    default:
+                        break; // Ignore all other characters in block comments
+                }
                 break;
+            
+            // Handle multi-line comments - got '*' and waiting for '/'
             case commentBlockWaitAsterisk:
-                //#TODO
+                switch(scanner->cur){
+                    case '/':
+                        scanner->commentDepth--; // Decrement depth for closing block comment
+                        if(scanner->commentDepth == 0){
+                            scanner->state = start; // Exit block comment state if depth is 0
+                            if(scanner->commentNewline){ // If a newline was encountered inside the comment, return a TOK_NEWLINE token
+                                scanner->commentNewline = false; // Reset the flag after processing the newline
+                                
+                                scanner->state = waitIndent;
+                                scanner->lineStart = true;
+                                scanner->lineStartCount = 0;
+
+                                if (scanner->parenDepth > 0) {
+                                    break; // ignore newlines inside parentheses, brackets, and braces
+                                }
+
+                                token = processToken(scanner, TOK_NEWLINE);
+                                return token;
+                            }
+                            break;
+                        } else {
+                            scanner->state = commentBlockLoop; // Return to the main block comment loop if still inside nested comments
+                        }
+                        break;
+                    case '*':
+                        break;
+                    case '\n':
+                        scanner->commentNewline = true; // Set the flag to indicate a newline was encountered
+                        scanner->state = commentBlockLoop;
+                        break;
+                    case '\0':
+                        token = processToken(scanner, TOK_ERR);
+                        return(token);
+                        break;
+                    default:
+                        scanner->state = commentBlockLoop; // Return to the main block comment loop
+                        break;
+                }
                 break;
+
+            // Handle multi-line comments - got '/' and waiting for '*'
             case commentBlockWaitSlash:
-                //#TODO
+                switch(scanner->cur){
+                    case '*':
+                        scanner->commentDepth++; // Increment depth for nested block comments
+                        scanner->state = commentBlockLoop; // Return to the main block comment loop
+                        break;
+                    case '/':
+                        break;
+                    case '\n':
+                        scanner->commentNewline = true; // Set the flag to indicate a newline was encountered
+                        scanner->state = commentBlockLoop;
+                        break;
+                    case '\0':
+                        token = processToken(scanner, TOK_ERR);
+                        return(token);
+                        break;
+                    default:
+                        scanner->state = commentBlockLoop; // Return to the main block comment loop
+                        break;
+                }
                 break;
             case integerLoop:
                 //#TODO

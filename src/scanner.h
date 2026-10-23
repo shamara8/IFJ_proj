@@ -103,6 +103,8 @@ typedef struct Scanner{
     int lineStartCount; /**< Number of whitespaces at the beginning of the line */
     bool lineStart; /**< Flag indicating if the scanner is at the beginning of a line */
     int parenDepth; /**< Depth of parentheses, brackets and braces */
+    int commentDepth; /**< Depth of nested block comments */
+    bool commentNewline; /**< Flag indicating if a newline was encountered inside a comment */
 
 } Scanner;
 
@@ -211,7 +213,7 @@ void tokenDtor(Token token);
  * @param scanner Pointer to the scanner data structure
  * @param type Type of the token to be processed
  * @return Token data structure
- * !!!DANGER!!!: If the token is a string or identifier, this function creates a copy of the temporary token, therefore new allocated memory is created. This memory must be freed after use to avoid memory leaks.
+ * @warning !!!DANGER!!!: If the token is a string or identifier, this function creates a copy of the temporary token, therefore new allocated memory is created. This memory must be freed after use to avoid memory leaks.
  */
 Token processToken(Scanner* scanner, tokenType type);
 
