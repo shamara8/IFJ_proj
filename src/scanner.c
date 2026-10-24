@@ -93,6 +93,24 @@ tokenType getSymbolTokenType(char* token){
     return TOK_ERR;
 }
 
+tokenType getIdTokenType(char* token){
+    int keywordCount = sizeof(keywords) / sizeof(TokenAssign);
+    for(int i = 0; i < keywordCount; i++){
+        if(strcmp(keywords[i].name, token) == 0){
+            return keywords[i].type;
+        }
+    }
+    return TOK_ID;
+}
+
+bool checkIdUnderscore(char* token, int len){
+    for(int i = 0; i < len; i++){
+        if(token[i] != '_')
+            return false;
+    }
+    return true;
+}
+
 char getNextChar(Scanner* scanner){
     char next = scanner->next;
     
@@ -262,6 +280,9 @@ Token getNext(Scanner* scanner){
                             scanner->doubleLength = -1;
                             break;
                         }
+
+                        token = processToken(scanner, TOK_ERR);
+                        return(token);
                 }
                 break;
 
@@ -289,7 +310,7 @@ Token getNext(Scanner* scanner){
                         if (scanner->parenDepth > 0){
                             if (scanner->lineStartCount <= scanner->currentIndent){
                                 token = processToken(scanner, TOK_ERR); // Error: Dedentation inside parentheses, brackets, or braces
-                                return token;
+                                return(token);
                             }
                             scanner->state = start;
                             break;
@@ -562,7 +583,7 @@ Token getNext(Scanner* scanner){
                                 }
 
                                 token = processToken(scanner, TOK_NEWLINE);
-                                return token;
+                                return(token);
                             }
                             break;
                         } else {
@@ -740,8 +761,23 @@ Token getNext(Scanner* scanner){
                         break;
                 }
                 break;
+
+            // Handle identifiers and keywords (starting with a letter or underscore)
             case idLoop:
-                //#TODO
+                if(isalnum(scanner->cur) || scanner->cur == '_'){
+                    addCurToTempToken(scanner);
+                } else {
+                    if(checkIdUnderscore(scanner->tempToken, scanner->tempTokenCount)){
+                        token = processToken(scanner, TOK_ERR);
+                        return(token);
+                    }
+                    tokenType idTokenType = getIdTokenType(scanner->tempToken);
+                        
+                    token = processToken(scanner, idTokenType); // Returns a TOK_ID or TOK_KW_* token
+                    scanner->state = start;
+                    scanner->advance = false; // Do not advance, since the current character is not part of the token
+                    return(token);
+                }
                 break;
             default:
                 //#TODO

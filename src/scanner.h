@@ -210,7 +210,7 @@ void scannerDtor(Scanner* scanner);
  * @brief Destructor for the Token struct
  * @param token The Token struct to destroy
  */
-void tokenDtor(Token token);
+void tokenDtor(Token* token);
 
 /**
  * @brief Processes the current token and returns a Token data structure
@@ -227,6 +227,21 @@ Token processToken(Scanner* scanner, tokenType type);
  * @return Token type of the symbol
  */
 tokenType getSymbolTokenType(char* token);
+
+/**
+ * @brief Returns the token type of the given identifier or keyword
+ * @param token Identifier or keyword to be checked
+ * @return Token type of the identifier or keyword
+ */
+tokenType getIdTokenType(char* token);
+
+/**
+ * @brief Checks if the given identifier or keyword is valid (is not just underscores)
+ * @param token Identifier or keyword to be checked
+ * @param len Length of the token
+ * @return true if the token is valid, false otherwise
+ */
+bool checkIdUnderscore(char* token, int len);
 
 /**
  * @brief Returns the next character from the input string and updates the scanner state
