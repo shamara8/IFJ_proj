@@ -79,12 +79,32 @@ typedef enum tokenType {
  */
 typedef struct curPos{
     int line, col;
-} curPos;
+} CurPos;
+
+/**
+ * @brief Data structure for tracking indentation levels
+ */
+typedef struct indent{
+    int current[128]; /**< Stack keeping current indentation level */
+    int currentCount; /**< Current count of indentation levels */
+    int lineStartCount; /**< Number of whitespaces at the beginning of the line */
+    bool lineStart; /**< Flag indicating if the scanner is at the beginning of a line */
+    int pendingDedents; /**< Number of pending dedent tokens to be returned */
+} Indent;
+
+/**
+ * @brief Data structure for storing temporary token data
+ */
+typedef struct tempToken{
+    char* val; /**< Temporary token for processing */
+    int count; /**< Number of characters in the temporary token */
+    int maxCount; /**< Number of characters in the current token */
+}TempToken;
 
 /**
  * @brief Data structure for storing scanner data
  */
-typedef struct Scanner{
+typedef struct scanner{
     scannerState state;
 
     char* in;  /**< Input string */
@@ -93,16 +113,12 @@ typedef struct Scanner{
     char next;  /**< Current unprocessed character */
     bool advance; /**< Flag indicating if the scanner should advance to the next character */
 
-    curPos curPos; /**< Current position in the input string */
-    curPos tokenPos; /**< Position of the current token */
+    CurPos curPos; /**< Current position in the input string */
+    CurPos tokenPos; /**< Position of the current token */
 
-    char* tempToken; /**< Temporary token for processing */
-    int tempTokenCount; /**< Number of characters in the temporary token */
-    int tokenMaxCount; /**< Number of characters in the current token */
+    TempToken tempToken; /**< Temporary token for processing */
 
-    int currentIndent; /**< Current indentation level */
-    int lineStartCount; /**< Number of whitespaces at the beginning of the line */
-    bool lineStart; /**< Flag indicating if the scanner is at the beginning of a line */
+    Indent indent; /**< Indentation tracking */
     int parenDepth; /**< Depth of parentheses, brackets and braces */
     
     int commentDepth; /**< Depth of nested block comments */
@@ -117,10 +133,10 @@ typedef struct Scanner{
 /**
  * @brief Data structure for storing token data
  */
-typedef struct Token{
+typedef struct token{
     tokenType type;
 
-    curPos pos; /**< Line and column of the token */
+    CurPos pos; /**< Line and column of the token */
 
     union {
         char* str;
@@ -133,7 +149,7 @@ typedef struct Token{
 /**
  * @brief Data structure for assigning token types to keywords and symbols
  */
-typedef struct TokenAssign{
+typedef struct tokenAssign{
     char* name;
     tokenType type;
 } TokenAssign;
@@ -157,7 +173,7 @@ static const TokenAssign keywords[] = {
     {"val", TOK_KW_VAL},
     {"var", TOK_KW_VAR},
     {"while", TOK_KW_WHILE},
-    {"Bool", TOK_KW_BOOL},
+    {"Boolean", TOK_KW_BOOL},
     {"for", TOK_KW_FOR},
     {"true", TOK_KW_TRUE},
     {"false", TOK_KW_FALSE}
@@ -242,6 +258,13 @@ tokenType getIdTokenType(char* token);
  * @return true if the token is valid, false otherwise
  */
 bool checkIdUnderscore(char* token, int len);
+
+/**
+ * @brief Checks if the next character is part of a comment
+ * @param scanner Pointer to the scanner data structure
+ * @return true if the next character is part of a comment, false otherwise
+ */
+bool commentNext(Scanner*scanner);
 
 /**
  * @brief Returns the next character from the input string and updates the scanner state
