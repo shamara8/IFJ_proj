@@ -7,7 +7,6 @@
 #include "scanner.h"
 
 
-
 Scanner* scannerCtor(char* in){
     if(in ==NULL){
         return NULL;
