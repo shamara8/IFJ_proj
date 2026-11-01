@@ -27,7 +27,7 @@ symtable* tableInit(int capacity){
         item[i].isDeleted = false;
         item[i].data = NULL;
     }
-    /** Setting the symtable itself to base values */
+     /** Setting the symtable itself to base values */
     table->capacity = capacity;
     table->size = 0;
     table->parent = NULL;
@@ -36,6 +36,7 @@ symtable* tableInit(int capacity){
 }
 
 void tableDtor(symtable* table){
+    if (table == NULL) return;
     for (int i = 0; i < table->capacity; ++i){
         /** check to see if the item isnt empty and isnt deleted */
         if (!table->items[i].isEmpty && !table->items[i].isDeleted){
@@ -78,7 +79,7 @@ void tableResize(symtable* table){
 unsigned long hash(symtable* table,const char* key){
     unsigned long hash = 5381;
     int c = 0;
-    while (c == *key++){
+    while ((c = (unsigned char)*key++) != '\0'){
         hash = ((hash << 5) + hash) + c;
     }
     /** setting the index in the table capacity */
@@ -103,17 +104,26 @@ tableItem* tableSearch(symtable* table, const char* key){
     return NULL;
 }
 
+tableItem* tableSearchScope(symtable* table, const char* key){
+    if (table == NULL || key == NULL) return NULL;
+    if (table->parent != NULL){
+        tableItem* item = tableSearchScope(table->parent, key);
+        if (item != NULL) return item;
+    }
+    return tableSearch(table, key);
+}
+
 void tableInsert(symtable* table, const char* key, symbolData* data){
-    /** check to see if the table isnt almost full */
+    /** if the key is already anywhere in the table nothing happens */
+    if (tableSearch(table, key) != NULL){
+        return;
+    }
     if (table->size >= table->capacity * 0.7){
         tableResize(table);
     }
+    /** trying to find an empty space */
     unsigned long hashIndex = hash(table, key);
     while (!table->items[hashIndex].isEmpty && !table->items[hashIndex].isDeleted){
-        /** if the item is already in the table nothing happens */
-        if (strcmp(table->items[hashIndex].key, key) == 0){
-            return;
-        }
         hashIndex = (hashIndex + 1) % table->capacity;
     }
     /** duplicating the data from the inserted item to the table and increassing table size */
@@ -124,18 +134,14 @@ void tableInsert(symtable* table, const char* key, symbolData* data){
     table->size++;
 }
 
-void tableDelete(symtable* table, const char* key){
-    /** checking if the item even is in the table */
-    if (!tableSearch(table, key)) return;
-    unsigned long toDelete = hash(table, key);
-    while (!table->items[toDelete].isEmpty){
-        /** going while not empty, if match 'deletes' the item (sets deleted to true), else continue looking */
-        if (strcmp(table->items[toDelete].key, key) == 0){
-            table->items[toDelete].isDeleted = true;
-            free(table->items[toDelete].key);
-            table->size--;
-            return;
-        }
-        toDelete = (toDelete + 1) % table->capacity;
+void tableDelete(symtable* table, char* key){
+    /** if the item exists */
+    tableItem* item = tableSearch(table, key);
+    if (item != NULL){
+        free(item->key);
+        item->isDeleted = true;
+        item->key = NULL;
+        table->size--;
     }
+    return;
 }

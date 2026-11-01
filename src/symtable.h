@@ -1,12 +1,9 @@
-/**
- * @file symtable.h
- * @brief Header file for symtable functions
- */
-
 #include "temp.h"
+#include <stdio.h>
+#include <stdbool.h>
 
 /**
- * @brief Data structure for a single item in the symtable
+ * @brief Data structure for storing symbol table items
  */
 typedef struct tableItem{
     char* key; /**< Symbol key (name)*/
@@ -16,68 +13,77 @@ typedef struct tableItem{
 } tableItem;
 
 /**
- * @brief Data structure for storing the symtable
+ * @brief Data structure for storing the symbol table
  */
 typedef struct symtable{
     tableItem* items; /**< Pointer to the table items*/
     int capacity; /**< Maximum number of items in the table*/
     int size; /**< Current number of items in the table*/
-    struct symtable* parent; /**< Pointer to the parent table to simulate a stack*/
+    struct symtable* parent; /**< Pointer to the parent symtable*/
 } symtable;
 
 /**
- * @brief Initializes a symtable with a given capacity.
+ * @brief Initializes a new symtable
  *
- * @param capacity The initial capacity of the symtable
- * @return Pointer to the initialized symtable
+ * @param capacity The capacity of the new symtable
+ * @return Pointer to the new symtable
  */
 symtable* tableInit(int capacity);
 
 /**
- * @brief Destroys a symtable.
+ * @brief Destroys a symtable
  *
- * @param table Pointer to the symtable to be destroyed
+ * @param table The symtable to be destroyed
  */
 void tableDtor(symtable* table);
 
 /**
- * @brief Resizes a symtable.
+ * @brief Resizes a symtable
  *
- * @param table Pointer to the symtable to be resized
+ * @param table The symtable to be resized
  */
 void tableResize(symtable* table);
 
 /**
- * @brief Calculates the hash index for a given key.
+ * @brief Computes the hash of a key
  *
- * @param table Pointer to the symtable
+ * @param table The symtable to be hashed
  * @param key The key to be hashed
  * @return The hash index
  */
 unsigned long hash(symtable* table,const char* key);
 
 /**
- * @brief Searches for a symbol in the symtable.
+ * @brief Searches for a key in the symtable
  *
- * @param table Pointer to the symtable
- * @param key The key to be searched for
- * @return Pointer to the symtable item if found, NULL otherwise
+ * @param table The symtable to be searched
+ * @param key The key to be searched
+ * @return Pointer to the table item if found, NULL otherwise
  */
 tableItem* tableSearch(symtable* table, const char* key);
 
 /**
- * @brief Inserts a symbol into the symtable.
+ * @brief Searches for a key in the symtable and its parents
  *
- * @param table Pointer to the symtable
+ * @param table The symtable to be searched
+ * @param key The key to be searched
+ * @return Pointer to the table item if found, NULL otherwise
+ */
+tableItem* tableSearchScope(symtable* table, const char* key);
+
+/**
+ * @brief Inserts a key into the symtable
+ *
+ * @param table The symtable to be inserted into
  * @param key The key to be inserted
- * @param data Pointer to the symbol data
+ * @param data The data to be inserted
  */
 void tableInsert(symtable* table, const char* key, symbolData* data);
 
 /**
- * @brief Deletes a symbol from the symtable.
+ * @brief Deletes a key from the symtable
  *
- * @param table Pointer to the symtable
+ * @param table The symtable to be deleted from
  * @param key The key to be deleted
  */
-void tableDelete(symtable* table, const char* key);
+void tableDelete(symtable* table, char* key);
