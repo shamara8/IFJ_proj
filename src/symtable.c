@@ -3,7 +3,6 @@
 #include <stdbool.h>
 #include <string.h>
 
-#include "temp.h"
 #include "symtable.h"
 
 symtable* tableInit(int capacity){
@@ -31,6 +30,7 @@ symtable* tableInit(int capacity){
 }
 
 void tableDtor(symtable* table){
+    if (table == NULL) return;
     for (int i = 0; i < table->capacity; ++i){
         if (!table->items[i].isEmpty && !table->items[i].isDeleted){
             free(table->items[i].key);
@@ -66,14 +66,13 @@ void tableResize(symtable* table){
 unsigned long hash(symtable* table,const char* key){
     unsigned long hash = 5381;
     int c = 0;
-    while (c == *key++){
+    while ((c = (unsigned char)*key++) != '\0'){
         hash = ((hash << 5) + hash) + c;
     }
     return hash % table->capacity;
 }
 
 tableItem* tableSearch(symtable* table, const char* key){
-    // tableItem* item;
     unsigned long hashIndex = hash(table, key);
     unsigned long startIndex = hashIndex;
     if (table->size > 0){
@@ -88,15 +87,25 @@ tableItem* tableSearch(symtable* table, const char* key){
     return NULL;
 }
 
+tableItem* tableSearchScope(symtable* table, const char* key){
+    if (table == NULL || key == NULL) return NULL;
+    if (table->parent != NULL){
+        tableItem* item = tableSearchScope(table->parent, key);
+        if (item != NULL) return item;
+    }
+    return tableSearch(table, key);
+}
+
 void tableInsert(symtable* table, const char* key, symbolData* data){
+    // if the key is already anywhere in the probe chain nothing happens
+    if (tableSearch(table, key) != NULL){
+        return;
+    }
     if (table->size >= table->capacity * 0.7){
         tableResize(table);
     }
     unsigned long hashIndex = hash(table, key);
     while (!table->items[hashIndex].isEmpty && !table->items[hashIndex].isDeleted){
-        if (strcmp(table->items[hashIndex].key, key) == 0){
-            return;
-        }
         hashIndex = (hashIndex + 1) % table->capacity;
     }
     table->items[hashIndex].key = strdup(key);
@@ -107,15 +116,12 @@ void tableInsert(symtable* table, const char* key, symbolData* data){
 }
 
 void tableDelete(symtable* table, char* key){
-    if (!tableSearch(table, key)) return;
-    unsigned long toDelete = hash(table, key);
-    while (!table->items[toDelete].isEmpty){
-        if (strcmp(table->items[toDelete].key, key) == 0){
-            table->items[toDelete].isDeleted = true;
-            free(table->items[toDelete].key);
-            table->size--;
-            return;
-        }
-        toDelete = (toDelete + 1) % table->capacity;
+    tableItem* item = tableSearch(table, key);
+    if (item != NULL){
+        free(item->key);
+        item->isDeleted = true;
+        item->key = NULL;
+        table->size--;
     }
+    return;
 }
