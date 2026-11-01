@@ -4,12 +4,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "scanner.h"
+#include "parser.h"
 
-/* Steps:
-1. Create LL(1) grammar
-2/ Precedence analysis
-*/
+
+
 
 
 
