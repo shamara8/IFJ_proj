@@ -1,0 +1,24 @@
+# eps -> Epsilon
+<program> -> TOK_KW_IMPORT "ifj26.*" <optSemicolon> <globalElementList> TOK_EOF 
+<optSemicolon> -> TOK_SEMICOLON | eps
+<globalElementList> -> <function> <globalElementList> | <main> <globalElementList> | eps
+<function> -> TOK_KW_DEF TOK_ID TOK_L_PARENTHESES <paramList> TOK_R_PARENTHESES <optFunctionReturnType> TOK_ASSIGN <functionBody>
+    <optFunctionReturnType> -> TOK_COLON <type> | eps
+    <optValueType> -> TOK_COLON <type> | eps
+        <type> -> TOK_KW_UNIT | TOK_KW_INT | TOK_KW_STRING | TOK_KW_DOUBLE | TOK_KW_BOOL | eps
+    <paramList> -> TOK_ID <optValueType> <paramNext> | eps
+    <paramNext> -> TOK_COMMA TOK_ID <optValueType> <paramNext> | eps
+    <functionBody> -> TOK_INDENT <statementList> TOK_DEDENT
+        <statementList> -> <statement> <optSemicolon> <statementList> | eps
+    <returnStatement> -> posledny riadok funkcie (nvm co viac sem) TODO
+<main> -> "@main" TOK_ID "TOK_L_PARENTHESES TOK_R_PARENTHESES TOK_COLON" (no whitespace inbetween the tokens) TOK_KW_UNIT TOK_ASSIGN <fuctionBody>
+<statement> -> <variable> | TOK_ID | <if> | <while>
+    <variable> -> TOK_KW_VAR TOK_ID <varTail>
+    <variable> -> TOK_KW_VAL TOK_ID <varTail>
+        <varTail> -> <optValueType> TOK_ASSIGN 
+TOK_ID -> <id> <idTail>
+        <idTail> -> TOK_L_PARENTHESES <paramList> TOK_R_PARENTHESES <optSemicolon>
+        <idTail> -> TOK_ASSIGN <value> 
+            <value> -> ostatok sa dorobi
+<if> ->
+<while> ->
