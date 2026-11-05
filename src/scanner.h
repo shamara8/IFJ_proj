@@ -294,5 +294,6 @@ void addCurToTempToken(Scanner* scanner);
  * @param scanner Pointer to the scanner data structure
  * @param rule Newline rule to be applied
  * @return Token data structure of the next token
+ * @warning Do not forget to call tokenDtor on the returned token
  */
 Token getNext(Scanner* scanner, nlRule rule);
