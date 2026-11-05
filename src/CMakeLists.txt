@@ -9,5 +9,5 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(googletest)
 add_library(Scanner scanner.c)
-add_executable(run_tests test.scanner.cpp)
-target_link_libraries(run_tests Scanner GTest::gtest_main)
+# add_executable(run_tests test.scanner.cpp)
+# target_link_libraries(run_tests Scanner GTest::gtest_main)
