@@ -75,6 +75,15 @@ typedef enum tokenType {
 } tokenType;
 
 /**
+ * @brief Enum used to define newline rules
+ */
+typedef enum nlrule{
+    NL_REQUIRED,    /**< Newline is required by parser */
+    NL_OPTIONAL,    /**< Newline is optional (but allowed) by parser */
+    NL_FORBIDDEN,   /**< Newline is forbidden by parser */
+} nlRule;
+
+/**
  * @brief Data structure for tracking current position in the input file
  */
 typedef struct curPos{
@@ -283,6 +292,7 @@ void addCurToTempToken(Scanner* scanner);
 /**
  * @brief Main scanner function, processes the next token from the input
  * @param scanner Pointer to the scanner data structure
+ * @param rule Newline rule to be applied
  * @return Token data structure of the next token
  */
-Token getNext(Scanner* scanner);
+Token getNext(Scanner* scanner, nlRule rule);
