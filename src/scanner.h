@@ -51,7 +51,7 @@ typedef enum tokenType {
     TOK_KW_IF, TOK_KW_IMPORT, TOK_KW_INT, TOK_KW_RETURN,
     TOK_KW_STRING, TOK_KW_THEN, TOK_KW_UNIT, TOK_KW_VAL,
     TOK_KW_VAR, TOK_KW_WHILE, TOK_KW_BOOL, TOK_KW_FOR,
-    TOK_KW_TRUE, TOK_KW_FALSE,
+    TOK_KW_TRUE, TOK_KW_FALSE, TOK_KW_MAIN,
 
     // data types
     TOK_STRING,
@@ -73,6 +73,15 @@ typedef enum tokenType {
     TOK_INDENT, TOK_DEDENT, TOK_NEWLINE
 
 } tokenType;
+
+/**
+ * @brief Enum used to define newline rules
+ */
+typedef enum nlrule{
+    NL_REQUIRED,    /**< Newline is required by parser */
+    NL_OPTIONAL,    /**< Newline is optional (but allowed) by parser */
+    NL_FORBIDDEN,   /**< Newline is forbidden by parser */
+} nlRule;
 
 /**
  * @brief Data structure for tracking current position in the input file
@@ -176,7 +185,8 @@ static const TokenAssign keywords[] = {
     {"Boolean", TOK_KW_BOOL},
     {"for", TOK_KW_FOR},
     {"true", TOK_KW_TRUE},
-    {"false", TOK_KW_FALSE}
+    {"false", TOK_KW_FALSE},
+    {"@main", TOK_KW_MAIN}
 };
 
 /**
@@ -283,6 +293,8 @@ void addCurToTempToken(Scanner* scanner);
 /**
  * @brief Main scanner function, processes the next token from the input
  * @param scanner Pointer to the scanner data structure
+ * @param rule Newline rule to be applied
  * @return Token data structure of the next token
+ * @warning Do not forget to call tokenDtor on the returned token
  */
-Token getNext(Scanner* scanner);
+Token getNext(Scanner* scanner, nlRule rule);
