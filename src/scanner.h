@@ -51,7 +51,7 @@ typedef enum tokenType {
     TOK_KW_IF, TOK_KW_IMPORT, TOK_KW_INT, TOK_KW_RETURN,
     TOK_KW_STRING, TOK_KW_THEN, TOK_KW_UNIT, TOK_KW_VAL,
     TOK_KW_VAR, TOK_KW_WHILE, TOK_KW_BOOL, TOK_KW_FOR,
-    TOK_KW_TRUE, TOK_KW_FALSE,
+    TOK_KW_TRUE, TOK_KW_FALSE, TOK_KW_MAIN,
 
     // data types
     TOK_STRING,
@@ -185,7 +185,8 @@ static const TokenAssign keywords[] = {
     {"Boolean", TOK_KW_BOOL},
     {"for", TOK_KW_FOR},
     {"true", TOK_KW_TRUE},
-    {"false", TOK_KW_FALSE}
+    {"false", TOK_KW_FALSE},
+    {"@main", TOK_KW_MAIN}
 };
 
 /**

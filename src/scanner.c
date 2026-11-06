@@ -204,13 +204,18 @@ Token getNext(Scanner* scanner, nlRule rule){
                 switch(scanner->cur){
                     tokenType symbolTokenType;
                     // single character symbols
-                    case '&': case '^': case '*': case '#': case '@': case '+':
+                    case '&': case '^': case '*': case '#': case '+':
                     case '-': case ':': case ';': case '%': case ',': case '\'':
                         addCurToTempToken(scanner);
                         symbolTokenType = getSymbolTokenType(scanner->tempToken.val);
                         token = processToken(scanner, symbolTokenType, rule);
                         
                         return(token);
+                        break;
+
+                    case '@':
+                        addCurToTempToken(scanner);
+                        scanner->state = idLoop;
                         break;
                     
                     case '(': case '{': case '[':
@@ -920,8 +925,12 @@ Token getNext(Scanner* scanner, nlRule rule){
                         return(token);
                     }
                     tokenType idTokenType = getIdTokenType(scanner->tempToken.val);
-                        
-                    token = processToken(scanner, idTokenType, rule); // Returns a TOK_ID or TOK_KW_* token
+                    
+                    if(idTokenType == TOK_ID && scanner->tempToken.val[0] == '@'){ // @ cannot be used anywhere else except main
+                        token = processToken(scanner, TOK_ERR, rule);
+                    } else {
+                        token = processToken(scanner, idTokenType, rule); // Returns a TOK_ID or TOK_KW_* token
+                    }
                     scanner->state = start;
                     scanner->advance = false; // Do not advance, since the current character is not part of the token
                     return(token);
