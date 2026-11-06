@@ -49,4 +49,4 @@ TODO token pre prolog
             <optBy> -> "by"(token) <expression> | eps
         <guards> -> TOK_KW_IF <expression> <guards> | eps
     <forBody> -> TOK_INDENT <statementList> TOK_DEDENT
-    <forBody> -> TOK_INDENT <statement>
+    <forBody> -> <statement>

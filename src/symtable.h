@@ -1,6 +1,4 @@
 #include "temp.h"
-#include <stdio.h>
-#include <stdbool.h>
 
 /**
  * @brief Data structure for storing symbol table items

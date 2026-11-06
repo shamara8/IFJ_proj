@@ -38,7 +38,7 @@ typedef struct SymbolData{
             //more later
         } funcData;
         struct{
-            bool isModifiable //truefor var false for val
+            bool isModifiable; //truefor var false for val
         } varData;
     };
 } SymbolData;
