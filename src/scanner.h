@@ -10,7 +10,7 @@ typedef enum scannerState {
 
     waitEq,         /**< After getting "=", waiting for another "=" */
     waitEx,         /**< After getting "!", waiting for "=" */
-    waitLT,         /**< After getting "<", waiting for "=" */
+    waitLess,       /**< After getting "<", waiting for "=" or "-" */
     waitGT,         /**< After getting ">", waiting for "=" */
 
     stringWait,             /**< After getting '"', waiting for string or another '"' */
@@ -51,7 +51,8 @@ typedef enum tokenType {
     TOK_KW_IF, TOK_KW_IMPORT, TOK_KW_INT, TOK_KW_RETURN,
     TOK_KW_STRING, TOK_KW_THEN, TOK_KW_UNIT, TOK_KW_VAL,
     TOK_KW_VAR, TOK_KW_WHILE, TOK_KW_BOOL, TOK_KW_FOR,
-    TOK_KW_TRUE, TOK_KW_FALSE, TOK_KW_MAIN,
+    TOK_KW_TO, TOK_KW_UNTIL, TOK_KW_BY,
+    TOK_KW_TRUE, TOK_KW_FALSE, TOK_KW_MAIN, TOK_KW_IFJ26,
 
     // data types
     TOK_STRING,
@@ -65,6 +66,7 @@ typedef enum tokenType {
     TOK_PLUS, TOK_MINUS, TOK_MUL, TOK_DIV,
     TOK_ASSIGN, TOK_AMPERSAND, TOK_POW, TOK_POUND,
     TOK_AT, TOK_COLON, TOK_SEMICOLON, TOK_PERCENT, TOK_COMMA,
+    TOK_FOR_ASSIGN,
 
     TOK_L_PARENTHESES, TOK_R_PARENTHESES,   /**< Left and right parentheses () */
     TOK_L_BRACKET, TOK_R_BRACKET,           /**< Left and right brackets [] */
@@ -184,9 +186,13 @@ static const TokenAssign keywords[] = {
     {"while", TOK_KW_WHILE},
     {"Boolean", TOK_KW_BOOL},
     {"for", TOK_KW_FOR},
+    {"to", TOK_KW_TO},
+    {"until", TOK_KW_UNTIL},
+    {"by", TOK_KW_BY},
     {"true", TOK_KW_TRUE},
     {"false", TOK_KW_FALSE},
-    {"@main", TOK_KW_MAIN}
+    {"@main", TOK_KW_MAIN},
+    {"ifj26.*", TOK_KW_IFJ26},
 };
 
 /**
@@ -245,7 +251,7 @@ void tokenDtor(Token* token);
  * @return Token data structure
  * @warning !!!DANGER!!!: If the token is a string or identifier, this function creates a copy of the temporary token, therefore new allocated memory is created. This memory must be freed after use to avoid memory leaks.
  */
-Token processToken(Scanner* scanner, tokenType type);
+Token processToken(Scanner* scanner, tokenType type, nlRule rule);
 
 /**
  * @brief Returns the token type of the given symbol
