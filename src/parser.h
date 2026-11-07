@@ -1,11 +1,15 @@
 #include "scanner.h"
 #include "symtable.h"
+#include "stack.h" 
 
+/**
+ * @brief Struct for the parser
+ */
 typedef struct {
-    Scanner *scanner;       
-    Token currentToken;    
-    Token nextToken;   
-    bool hasMainFunc;
+    Scanner *scanner; /**< scanner used for the parser */
+    Token currentToken; /**< current token */
+    Token nextToken; /**< next token */
+    bool hasMainFunc; /**< true if the program already has a main func, false otherwise */
 } Parser;
 
 symtable* globalTable;
@@ -81,6 +85,13 @@ void parseMain(Parser* p, nlRule rule);
  */
 void parseFunction(Parser* p, nlRule rule);
 
+void parseFunctionBody(Parser* p);
+
+void parseExpression(Parser* p, nlRule rule);
+
+/**
+ * @brief Enum used for an index in the precedence table
+ */
 typedef enum {
     indDot = 0,
     indMulDiv,
@@ -97,8 +108,11 @@ typedef enum {
     countOfInd
 } precedenceTableIndex;
 
+/**
+ * @brief Precedence table used for the precedence analysis of expressions
+ */
 const char precedenceTable[countOfInd][countOfInd] = {
-//  |'.' |'*' |'+' |'>' | == | && |'||'|'U' |'(' |')' |'i' |'#'     '#' - end symbol
+//  |'.' |'*' |'+' |'>' | == | && |'||'|'U' |'(' |')' |'i' |'$'     '$' - end symbol
     {'>', '>', '>', '>', '>', '>', '>', '>', '-', '>', '<', '>'}, // '.'
     {'<', '>', '>', '>', '>', '>', '>', '<', '<', '>', '<', '>'}, // '*'
     {'<', '<', '>', '>', '>', '>', '>', '<', '<', '>', '<', '>'}, // '+.-'
@@ -110,5 +124,26 @@ const char precedenceTable[countOfInd][countOfInd] = {
     {'<', '<', '<', '<', '<', '<', '<', '<', '<', '>', '<', '>'}, // '('
     {'>', '>', '>', '>', '>', '>', '>', '>', '-', '>', '-', '>'}, // ')'
     {'<', '>', '>', '>', '>', '>', '>', '-', '-', '>', '-', '>'}, // 'i'
-    {'<', '<', '<', '<', '<', '<', '<', '<', '<', '-', '<', '#'} // '#' - start symbol
-}
+    {'<', '<', '<', '<', '<', '<', '<', '<', '<', '-', '<', '$'}  // '$' - start symbol
+};
+
+/**
+ * @brief Function used to determine if a token is an operator token
+ * 
+ * @param type Token to be checked
+ */
+bool isOperator(tokenType type);
+
+/**
+ * @brief Function used for teh reduce action in precedence analysis
+ * 
+ * @param stack Stack to be used in the analysis
+ */
+void reduceRule(Stack* stack);
+
+/**
+ * @brief Fynction used to get the correct index in the precedence table
+ * 
+ * @param type Token used to determine the correct index
+ */
+int getPrecedenceIndex(tokenType type);

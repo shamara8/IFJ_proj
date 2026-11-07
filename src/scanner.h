@@ -1,4 +1,4 @@
-#include "temp.h"
+// #include "temp.h"
 
 #include <stdbool.h>
 
@@ -65,8 +65,9 @@ typedef enum tokenType {
     TOK_EQ, TOK_NEQ, TOK_LT, TOK_GT, TOK_LE, TOK_GE,
     TOK_PLUS, TOK_MINUS, TOK_MUL, TOK_DIV,
     TOK_ASSIGN, TOK_AMPERSAND, TOK_POW, TOK_POUND,
-    TOK_AT, TOK_COLON, TOK_SEMICOLON, TOK_PERCENT, TOK_COMMA,
-    TOK_FOR_ASSIGN,
+    TOK_AT, TOK_COLON, TOK_SEMICOLON, TOK_PERCENT, TOK_COMMA, TOK_DOT,
+    TOK_FOR_ASSIGN, TOK_UNARY_NOT, TOK_UNARY_PLUS, TOK_UNARY_MINUS,
+    TOK_AND, TOK_OR,
 
     TOK_L_PARENTHESES, TOK_R_PARENTHESES,   /**< Left and right parentheses () */
     TOK_L_BRACKET, TOK_R_BRACKET,           /**< Left and right brackets [] */

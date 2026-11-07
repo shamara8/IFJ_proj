@@ -244,6 +244,9 @@ Token getNext(Scanner* scanner, nlRule rule){
                         if(scanner->next == '='){
                             scanner->state = waitEx;
                             break;
+                        } else if (isnumber(scanner->next)){
+                            token = processToken(scanner, TOK_UNARY_NOT, rule);
+                            return token;
                         }
                         token = processToken(scanner, TOK_ERR, rule);
 

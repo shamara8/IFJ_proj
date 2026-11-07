@@ -57,8 +57,7 @@ dkms.conf
 # Notes
 notes.txt
 
-# Notes
-notes.txt
-
 .vscode
 .cache
+
+build

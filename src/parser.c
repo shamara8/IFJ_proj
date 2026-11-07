@@ -5,8 +5,6 @@
 #include <string.h>
 
 #include "parser.h"
-#include "symtable.h"
-#include "stack.h"
 
 // Inicialize parser
 void parserInit(Parser *p, Scanner *s, nlRule rule)
@@ -64,12 +62,11 @@ void parseValue(Parser *p, nlRule rule)
         case TOK_INT:
         case TOK_DOUBLE:
         case TOK_ID:
-
+            break;
         // Tymto si nie som ista:
         case TOK_KW_TRUE:
         case TOK_KW_FALSE:
-        //
-
+            break;
         case TOK_STRING:
             parserAdvance(p, rule);
             break;
@@ -164,13 +161,133 @@ void parseMain(Parser* p, nlRule rule){
     parserConsume(p, TOK_COLON, NL_FORBIDDEN);
     parserConsume(p, TOK_KW_UNIT, NL_FORBIDDEN);
     parserConsume(p, TOK_ASSIGN, NL_REQUIRED);
-    parseFunctionBody(p);
+    // parseFunctionBody(p);
 }
 
 void parseFunction(Parser* p, nlRule rule){
     parserConsume(p, TOK_KW_DEF, NL_FORBIDDEN);
     parserConsume(p, TOK_ID, NL_FORBIDDEN);
     //
+}
+
+void parseExpression(Parser* p, nlRule rule){
+ // TODO urobit zmena op na unarny ked treba
+}
+
+int getPrecedenceIndex(tokenType type){
+    switch (type){
+        // case TOK_DOT:
+        //     return indDot; TODO spravit token na '.'
+        case TOK_MUL: case TOK_DIV:
+            return indMulDiv;
+        case TOK_PLUS: case TOK_MINUS:
+            return indPlusMinus;
+        case TOK_LT: case TOK_LE: case TOK_GT: case TOK_GE:
+            return indRel;
+        case TOK_EQ: case TOK_NEQ:
+            return indEqNoteq;
+        // case TOK_AND:
+        //     return indAnd; TODO token na and
+        // case TOK_OR:
+        //     return indOr; TODO token na or
+        case TOK_UNARY_PLUS: case TOK_UNARY_MINUS: case TOK_UNARY_NOT:
+            return indUnary;
+        case TOK_L_PARENTHESES:
+            return indLPara;
+        case TOK_R_PARENTHESES:
+            return indRPara;
+        case TOK_ID: case TOK_INT: case TOK_DOUBLE: 
+        case TOK_STRING: case TOK_KW_TRUE: case TOK_KW_FALSE:
+            return indIdVal;
+        default:
+            return indEnd;
+    }
+}
+
+bool isOperator(tokenType type){
+    switch (type){
+        case TOK_PLUS: case TOK_MINUS: case TOK_MUL:
+        case TOK_DIV: case TOK_LT: case TOK_LE:
+        case TOK_GT: case TOK_GE: case TOK_EQ:
+        case TOK_NEQ: case TOK_AND: case TOK_OR:
+            return true;
+        default:
+            return false;
+    }
+}
+
+void reduceRule(Stack* stack){
+    StackItem items[STACK_MAX_SIZE];
+    int count = 0;
+    while (stack->top >= 0 && stack->items[stack->top].type != shift){
+        items[count++] = pop(stack);
+    }
+    if (stack->top >= 0 && stack->items[stack->top].type == shift){
+        pop(stack);
+    }
+    if (count == 1){
+        StackItem item = items[0];
+        if (item.token_type == TOK_ID || item.token_type == TOK_INT || 
+        item.token_type == TOK_DOUBLE || item.token_type == TOK_STRING ||
+        item.token_type == TOK_KW_TRUE || item.token_type == TOK_KW_FALSE){
+            StackItem E;
+            E.node = NULL;
+            E.token_type = 0;
+            E.type = nonTerminal;
+            push(stack, E);
+            return;
+        }
+    } else if (count == 2){
+        StackItem op = items[1];
+        StackItem item = items[0];
+        if ((op.token_type == TOK_UNARY_NOT && item.type == nonTerminal) || 
+            (op.token_type == TOK_UNARY_PLUS && item.type == nonTerminal) ||
+            (op.token_type == TOK_UNARY_MINUS && item.type == nonTerminal)){
+                StackItem E;
+                E.type = nonTerminal;
+                E.node = NULL;
+                E.token_type = 0;
+                push(stack, E);
+                return;
+        } else {
+            fprintf(stderr, "Error, wrong unary expression");
+            exit(2);
+        }
+    } else if (count == 3){
+        StackItem item1 = items[0];
+        StackItem item2 = items[1];
+        StackItem item3 = items[2];
+        if (item3.token_type == TOK_L_PARENTHESES && 
+            item2.type == nonTerminal && 
+            item1.token_type == TOK_R_PARENTHESES){
+                StackItem E;
+                E.node = NULL;
+                E.token_type = 0;
+                E.type = nonTerminal;
+                push(stack, E);
+        } else if (item1.type == nonTerminal && 
+                item2.token_type == TOK_DOT && 
+                item3.token_type == TOK_ID){
+                    StackItem E;
+                    E.node = NULL;
+                    E.token_type = 0;
+                    E.type = nonTerminal;
+                    push(stack, E);
+        } else if (item1.type == nonTerminal && isOperator(item2.token_type) && 
+                item3.type == nonTerminal) {
+                    StackItem E;
+                    E.node = NULL;
+                    E.token_type = 0;
+                    E.type = nonTerminal;
+                    push(stack, E);
+        } else {
+            fprintf(stderr, "Error, wrong syntax");
+            exit(2);
+        }
+    } else {
+        fprintf(stderr, "Error, wrong syntax");
+        exit(2);
+    }
 }
 
 int main(int argc, char** argv){
