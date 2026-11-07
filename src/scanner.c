@@ -211,7 +211,6 @@ Token getNext(Scanner* scanner, nlRule rule){
                         token = processToken(scanner, symbolTokenType, rule);
                         
                         return(token);
-                        break;
 
                     case '@':
                         addCurToTempToken(scanner);
@@ -226,8 +225,6 @@ Token getNext(Scanner* scanner, nlRule rule){
                         token = processToken(scanner, symbolTokenType, rule);
                         
                         return(token);
-                        break;
-
                     case ')': case '}': case ']':
                         if (scanner->parenDepth > 0) {
                             scanner->parenDepth--; // Decrement depth for closing parentheses, brackets, and braces
@@ -241,7 +238,6 @@ Token getNext(Scanner* scanner, nlRule rule){
                         token = processToken(scanner, symbolTokenType, rule);
                         
                         return(token);
-                        break;
                     
                     case '!':
                         // if the next character is '=', wait for it, else return an error
@@ -252,17 +248,19 @@ Token getNext(Scanner* scanner, nlRule rule){
                         token = processToken(scanner, TOK_ERR, rule);
 
                         return(token);
-                        break;
 
                     case '<':
                         if(scanner->next == '='){
-                            scanner->state = waitLT;
+                            scanner->state = waitLess;
+                            break;
+                        }
+                        if(scanner->next == '-'){
+                            scanner->state = waitLess;
                             break;
                         }
                         token = processToken(scanner, TOK_LT, rule);
 
                         return(token);
-                        break;
 
                     case '>':
                         if(scanner->next == '='){
@@ -272,7 +270,6 @@ Token getNext(Scanner* scanner, nlRule rule){
                         token = processToken(scanner, TOK_GT, rule);
 
                         return(token);
-                        break;
                     
                     case '=':
                         if(scanner->next == '='){
@@ -282,7 +279,6 @@ Token getNext(Scanner* scanner, nlRule rule){
                         token = processToken(scanner, TOK_ASSIGN, rule);
 
                         return(token);
-                        break;
                     
                     case '"':
                         // addCurToTempToken(scanner);
@@ -318,7 +314,6 @@ Token getNext(Scanner* scanner, nlRule rule){
                         
                         token = processToken(scanner, TOK_NEWLINE, rule);
                         return(token);
-                        break;
 
                     case '\0':
                         // Before returning EOF, process all dedents
@@ -331,7 +326,6 @@ Token getNext(Scanner* scanner, nlRule rule){
                         token = processToken(scanner, TOK_EOF, rule);
                         scanner->indent.lineStart = true; // Reset lineStart for the next line
                         return(token);
-                        break;
 
                     default:
                         if(isalpha((unsigned char)(scanner->cur)) || scanner->cur == '_'){
@@ -456,15 +450,12 @@ Token getNext(Scanner* scanner, nlRule rule){
                         token = processToken(scanner, TOK_EQ, rule);
                         scanner->state = start;
                         return(token);
-                        break;
                     default:
                         token = processToken(scanner, TOK_ASSIGN, rule);
                         scanner->state = start;
                         scanner->advance = false; // Do not advance, since the current character is not part of the token
                         return(token);
-                        break;
                 }
-                break;
             
             case waitEx:
                 switch (scanner->cur){
@@ -472,31 +463,29 @@ Token getNext(Scanner* scanner, nlRule rule){
                         token = processToken(scanner, TOK_NEQ, rule);
                         scanner->state = start;
                         return(token);
-                        break;
                     default:
                         token = processToken(scanner, TOK_ERR, rule);
                         scanner->state = start;
                         scanner->advance = false; // Do not advance, since the current character is not part of the token
                         return(token);
-                        break;
                 }
-                break;
             
-            case waitLT:
+            case waitLess:
                 switch (scanner->cur){
                     case '=':
                         token = processToken(scanner, TOK_LE, rule);
                         scanner->state = start;
                         return(token);
-                        break;
+                    case '-':
+                        token = processToken(scanner, TOK_FOR_ASSIGN, rule);
+                        scanner->state = start;
+                        return(token);
                     default:
                         token = processToken(scanner, TOK_LT, rule);
                         scanner->state = start;
                         scanner->advance = false; // Do not advance, since the current character is not part of the token
                         return(token);
-                        break;
                 }
-                break;
             
             case waitGT:
                 switch (scanner->cur){
@@ -504,15 +493,12 @@ Token getNext(Scanner* scanner, nlRule rule){
                         token = processToken(scanner, TOK_GE, rule);
                         scanner->state = start;
                         return(token);
-                        break;
                     default:
                         token = processToken(scanner, TOK_GT, rule);
                         scanner->state = start;
                         scanner->advance = false; // Do not advance, since the current character is not part of the token
                         return(token);
-                        break;
                 }
-                break;
 
             // Handle string start with multiple quotes and escape sequences
             case stringWait:
@@ -527,7 +513,6 @@ Token getNext(Scanner* scanner, nlRule rule){
                         scanner->state = start;
                         token = processToken(scanner, TOK_STRING, rule);
                         return(token);
-                        break;
                     case '\\':
                         scanner->state = stringEscSeq;
                         break;
@@ -537,7 +522,6 @@ Token getNext(Scanner* scanner, nlRule rule){
                         scanner->state = start;
                         scanner->advance = false;
                         return(token);
-                        break;
                     default:
                         addCurToTempToken(scanner);
                         scanner->state = stringLoop;
@@ -552,7 +536,6 @@ Token getNext(Scanner* scanner, nlRule rule){
                         scanner->state = start;
                         token = processToken(scanner, TOK_STRING, rule);
                         return(token);
-                        break;
                     case '\\':
                         scanner->state = stringEscSeq;
                         break;
@@ -563,7 +546,6 @@ Token getNext(Scanner* scanner, nlRule rule){
                         scanner->indent.lineStartCount = 0;
                         scanner->indent.lineStart = true;
                         return(token);
-                        break;
                     default:
                         addCurToTempToken(scanner);
                         break;
@@ -586,7 +568,6 @@ Token getNext(Scanner* scanner, nlRule rule){
                             scanner->state = start;
                             token = processToken(scanner, TOK_STRING, rule);
                             return(token);
-                            break;
                         }
                         addCurToTempToken(scanner);
                         break;
@@ -596,7 +577,6 @@ Token getNext(Scanner* scanner, nlRule rule){
                         scanner->state = start;
                         scanner->advance = false;
                         return(token);
-                        break;
                     default:
                         addCurToTempToken(scanner);
                         break;
@@ -619,7 +599,6 @@ Token getNext(Scanner* scanner, nlRule rule){
                         scanner->state = start;
                         scanner->advance = false;
                         return(token);
-                        break;
                 }
                 break;
 
@@ -638,7 +617,6 @@ Token getNext(Scanner* scanner, nlRule rule){
                         scanner->advance = false;
                         token = processToken(scanner, TOK_DIV, rule);
                         return(token);
-                        break;
                 }
                 break;
             
@@ -657,7 +635,6 @@ Token getNext(Scanner* scanner, nlRule rule){
                         scanner->tokenPos = scanner->curPos; // Update token position to the current position
                         token = processToken(scanner, TOK_NEWLINE, rule);
                         return(token);
-                        break;
                     // If at EOF, let start handle the dedentation and EOF token generation
                     case '\0':
                         scanner->state = start;
@@ -685,7 +662,6 @@ Token getNext(Scanner* scanner, nlRule rule){
                         scanner->tokenPos = scanner->curPos; // Update token position to the current position
                         token = processToken(scanner, TOK_ERR, rule);
                         return(token);
-                        break;
                     default:
                         break; // Ignore all other characters in block comments
                 }
@@ -727,7 +703,6 @@ Token getNext(Scanner* scanner, nlRule rule){
                         scanner->tokenPos = scanner->curPos; // Update token position to the current position
                         token = processToken(scanner, TOK_ERR, rule);
                         return(token);
-                        break;
                     default:
                         scanner->state = commentBlockLoop; // Return to the main block comment loop
                         break;
@@ -751,7 +726,6 @@ Token getNext(Scanner* scanner, nlRule rule){
                         scanner->tokenPos = scanner->curPos; // Update token position to the current position
                         token = processToken(scanner, TOK_ERR, rule);
                         return(token);
-                        break;
                     default:
                         scanner->state = commentBlockLoop; // Return to the main block comment loop
                         break;
@@ -909,7 +883,6 @@ Token getNext(Scanner* scanner, nlRule rule){
                             scanner->advance = false; // Do not advance, since the current character is not part of the token
                             return(token);
                         }
-                        break;
                 }
                 break;
 
@@ -917,6 +890,22 @@ Token getNext(Scanner* scanner, nlRule rule){
             case idLoop:
                 if(isalnum((unsigned char)(scanner->cur)) || scanner->cur == '_'){
                     addCurToTempToken(scanner);
+                
+                } else  
+                    // Special case for the "ifj26.*" prolog
+                    if(scanner->cur == '.' && scanner->next == '*'){
+                        addCurToTempToken(scanner);
+                        scanner->cur = getNextChar(scanner);
+                        addCurToTempToken(scanner);
+                        tokenType idTokenType = getIdTokenType(scanner->tempToken.val);
+                        if(idTokenType != TOK_KW_IFJ26){
+                            token = processToken(scanner, TOK_ERR, rule);
+                        } else {
+                            token = processToken(scanner, idTokenType, rule);
+                        }
+                        scanner->state = start;
+                        return(token);
+                
                 } else {
                     if(checkIdUnderscore(scanner->tempToken.val, scanner->tempToken.count)){
                         token = processToken(scanner, TOK_ERR, rule);
@@ -936,12 +925,12 @@ Token getNext(Scanner* scanner, nlRule rule){
                     return(token);
                 }
                 break;
+            
             default:
                 token = processToken(scanner, TOK_ERR, rule);
                 scanner->state = start;
                 scanner->advance = false;
                 return(token);
-                break;
         }
     }
 }
