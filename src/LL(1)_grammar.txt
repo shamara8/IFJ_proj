@@ -1,11 +1,9 @@
 # eps -> Epsilon
-TODO token pre prolog
-<program> -> TOK_KW_IMPORT "ifj26.*"(token) <optSemicolon> <globalElementList> TOK_EOF 
+<program> -> TOK_KW_IMPORT TOK_KW_IFJ26 <optSemicolon> <globalElementList> TOK_EOF 
 <optSemicolon> -> TOK_SEMICOLON | eps
-<globalElementList> -> <function> <globalElementList> | <main> <globalElementList> | eps
-<function> -> TOK_KW_DEF TOK_ID TOK_L_PARENTHESES <paramList> TOK_R_PARENTHESES <optFunctionReturnType> TOK_ASSIGN <functionBody>
-    <optFunctionReturnType> -> TOK_COLON <type> | eps
-    <optValueType> -> TOK_COLON <type> | eps
+<globalElementList> -> <function> <globalElementList> | <main> <globalElementList> | eps 
+<function> -> TOK_KW_DEF TOK_ID TOK_L_PARENTHESES <paramList> TOK_R_PARENTHESES <functionReturnType> TOK_ASSIGN <functionBody>
+    <functionReturnType> -> TOK_COLON <type>
         <type> -> TOK_KW_UNIT | TOK_KW_INT | TOK_KW_STRING | TOK_KW_DOUBLE | TOK_KW_BOOL
     <paramList> -> TOK_ID <valueType> <paramNext> | eps
         <valueType> -> TOK_COLON <type>
@@ -15,14 +13,13 @@ TODO token pre prolog
         <statementList> -> <statement> <optSemicolon> <statementList> | eps
     <returnStatement> -> TOK_KW_RETURN <returnValue>
         <returnValue> -> <expression> <optSemicolon> | eps
-        TODO scanner nema token pre main
-<main> -> "@main"(token) TOK_KW_DEF TOK_ID TOK_L_PARENTHESES TOK_R_PARENTHESES TOK_COLON (no whitespace inbetween the tokens) TOK_KW_UNIT TOK_ASSIGN <functionBody>
+<main> -> TOK_KW_MAIN TOK_KW_DEF TOK_ID TOK_L_PARENTHESES TOK_R_PARENTHESES TOK_COLON (no whitespace inbetween the tokens) TOK_KW_UNIT TOK_ASSIGN <functionBody>
 <statement> -> <variable> | <id> | <if> | <while> | <expression> | <returnStatement> | <for>
     <variable> -> TOK_KW_VAR TOK_ID <varTail>
     <variable> -> TOK_KW_VAL TOK_ID <varTail>
         <varTail> -> <optValueType> TOK_ASSIGN <varValue>
-            <varValue> -> <aluExpression> <optSemicolon> | <ifControlExt>
-                <aluExpression> -> TODO , pridat if do tabulky zdola hore
+            <optValueType> -> TOK_COLON <type> | eps
+            <varValue> -> <expression> <optSemicolon> | <ifControlExt>
                 <ifControlExt> -> TOK_KW_IF <expression> TOK_KW_THEN <expBlock> TOK_KW_ELSE <expBlock>
                     <expBlock> -> TOK_INDENT <statementList> TOK_DEDENT
                     <expBlock> -> <expression> <optSemicolon>
@@ -32,8 +29,14 @@ TODO token pre prolog
                 <nextArgument> -> TOK_COMMA <expression> <nextArgument> | eps
         <idTail> -> TOK_ASSIGN <expression> <optSemicolon>
         <idTail> -> eps
+<expression> ->  call precedence analysis
+                # precedencna zavola parse if ked bude if ako vyraz
+    <interpolatedString> -> TOK_S_STR_START <interpolatedParts> TOK_S_STR_END
+        <interpolatedParts> -> TOK_S_STR_TEXT <interpolatedParts>
+        <interpolatedParts> -> TOK_S_STR_VAR TOK_ID <interpolatedParts>
+        <interpolatedParts> -> TOK_S_STR_EXPR_START <expression> TOK_S_STR_EXPR_END <interpolatedParts>
+        <interpolatedParts> -> eps
 <if> -> TOK_KW_IF <expression> TOK_KW_THEN <expBlock> <else>
-    <expression> ->  TODO
     <else> -> TOK_KW_ELSE <elseBody>
         <elseBody> -> TOK_KW_IF <expression> TOK_KW_THEN <expBlock> <else>
         <elseBody> -> <expBlock> 
@@ -44,8 +47,8 @@ TODO token pre prolog
 <for> -> TOK_KW_FOR <forControl> TOK_KW_DO <forBody>
     <forControl> -> TOK_INDENT <generator> <guards> TOK_DEDENT
     <forControl> -> <generator> <guards>
-        <generator> -> TOK_ID "<-"(token) <expression> <rangeOp> <expression> <optBy>
-            <rangeOp> -> "to"(token) | "until"(token)
+        <generator> -> TOK_ID "<-"(token) <expression> <rangeOp>
+            <rangeOp> -> "to"(token) <expression> <optBy> | "until"(token) <expression>
             <optBy> -> "by"(token) <expression> | eps
         <guards> -> TOK_KW_IF <expression> <guards> | eps
     <forBody> -> TOK_INDENT <statementList> TOK_DEDENT

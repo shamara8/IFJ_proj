@@ -6,6 +6,7 @@
 
 #include "parser.h"
 #include "symtable.h"
+#include "stack.h"
 
 // Inicialize parser
 void parserInit(Parser *p, Scanner *s, nlRule rule)
@@ -169,14 +170,8 @@ void parseMain(Parser* p, nlRule rule){
 void parseFunction(Parser* p, nlRule rule){
     parserConsume(p, TOK_KW_DEF, NL_FORBIDDEN);
     parserConsume(p, TOK_ID, NL_FORBIDDEN);
+    //
 }
-
-// Treba najprv spravit funkcie na precedencnu analyzu, nech mame zaklad pre ostatne funkcie
-// tu precedencnu tabulku spravim dnes hadam (6.10 piatok)
-
-
-
-// Parser for if statement
 
 int main(int argc, char** argv){
     // atexit(free_all); tato funkcia sa dorobi nech neni mem leak
