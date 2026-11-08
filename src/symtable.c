@@ -106,9 +106,10 @@ tableItem* tableSearch(symtable* table, const char* key){
 
 tableItem* tableSearchScope(symtable* table, const char* key){
     if (table == NULL || key == NULL) return NULL;
+    tableItem* item = tableSearchScope(table->parent, key);
+    if (item != NULL) return item;
     if (table->parent != NULL){
-        tableItem* item = tableSearchScope(table->parent, key);
-        if (item != NULL) return item;
+        return tableSearchScope(table->parent, key);
     }
     return tableSearch(table, key);
 }

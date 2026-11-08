@@ -14,6 +14,10 @@ typedef struct {
 
 symtable* globalTable;
 
+/** **************************
+ * Parser main functionality
+ ************************** */
+
 /**
  * @brief Inicialize parser and get current and next token
  * 
@@ -69,6 +73,10 @@ void parseOptSemicolon(Parser* p);
  */
 void parseGlobalElementList(Parser* p);
 
+/** ****************
+ * Function parsing
+ **************** */
+
 /**
  * @brief Parse function for the main function of the parsed program
  * 
@@ -92,13 +100,32 @@ void parseFunction(Parser* p, nlRule rule);
  */
 void parseFunctionBody(Parser* p);
 
+/** *****************
+ * Statements
+ ***************** */
+
 /**
- * @brief Parsing for expressions using precedence analysis
+ * @brief Parsing function for multiple statements
  * 
  * @param p Parser to be used
- * @param rule Newline rule to be applied
  */
-void parseExpression(Parser* p, nlRule rule);
+void parseStarementList(Parser* p);
+
+void parseStatement(Parser* p);
+
+void parseWhile(Parser* p);
+
+void parseWhileBody(Parser* p);
+
+void parseFor(Parser* p);
+
+void parseReturnStatement(Parser* p);
+
+void parseReturnValue(Parser* p);
+
+/** *****************
+ * If parsing
+ ***************** */
 
 /**
  * @brief Parsing function for if statements
@@ -128,12 +155,17 @@ void parseElseBody(Parser* p);
  */
 void parseExpBlock(Parser* p);
 
-/**
- * @brief Parsing function for multiple statements
- * 
- * @param p Parser to be used
- */
-void parseStarementList(Parser* p);
+/** ****************
+ * Variable parsing
+ **************** */
+
+void parseVariable(Parser* p);
+
+void parseId(Parser* p);
+
+/** ********************
+ * Precedence analysis
+ ********************* */
 
 /**
  * @brief Enum used for an index in the precedence table
@@ -154,11 +186,10 @@ typedef enum {
     countOfInd
 } precedenceTableIndex;
 
-extern const char precedenceTable[countOfInd][countOfInd];
-
 /**
  * @brief Precedence table used for the precedence analysis of expressions
  */
+extern const char precedenceTable[countOfInd][countOfInd];
 
 /**
  * @brief Function used to determine if a token is an operator token
@@ -180,3 +211,11 @@ void reduceRule(Stack* stack);
  * @param type Token used to determine the correct index
  */
 int getPrecedenceIndex(tokenType type);
+
+/**
+ * @brief Parsing for expressions using precedence analysis
+ * 
+ * @param p Parser to be used
+ * @param rule Newline rule to be applied
+ */
+void parseExpression(Parser* p, nlRule rule);
