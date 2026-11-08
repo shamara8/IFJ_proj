@@ -312,6 +312,91 @@ void parseReturnValue(Parser* p){
 //     data.dataType = p->currentToken.value.
 // }
 
+
+void parseExpression(Parser* p, nlRule rule){
+    (void)rule;   // TODO: rule zatial nic nerobi
+    Stack* stack = stackCtor();
+    StackItem dollar = { .type = terminal, .tokenType = TOK_START };
+    push(stack, dollar);
+
+    int parenCount = 0;
+    bool prevOperand = false;   // true ak predchadzajuci token bol operand alebo ')'
+
+    while (true){
+        tokenType curr = p->currentToken.type;
+
+        // newline vnutri zatvoriek ignoruj
+        if (curr == TOK_NEWLINE && parenCount > 0){
+            parserAdvance(p, NL_OPTIONAL);
+            continue;
+        }
+
+        // if ako vyraz = operand
+        if (curr == TOK_KW_IF && !prevOperand){
+            parseIf(p);
+            StackItem E = { .type = nonTerminal, .tokenType = TOK_E };
+            push(stack, E);
+            prevOperand = true;
+            continue;
+        }
+
+        // volanie funkcie: ID ( args )
+        if (curr == TOK_ID && p->nextToken.type == TOK_L_PARENTHESES && !prevOperand){
+            parserConsume(p, TOK_ID, NL_FORBIDDEN);
+            parserConsume(p, TOK_L_PARENTHESES, NL_OPTIONAL);
+            parseArguments(p);
+            parserConsume(p, TOK_R_PARENTHESES, NL_OPTIONAL);
+            StackItem E = { .type = nonTerminal, .tokenType = TOK_E };
+            push(stack, E);
+            prevOperand = true;
+            continue;
+        }
+
+        // unarne +/-
+        if (!prevOperand){
+            if (curr == TOK_PLUS)  curr = TOK_UNARY_PLUS;
+            if (curr == TOK_MINUS) curr = TOK_UNARY_MINUS;
+        }
+
+        StackItem* topTerminal = getTopTerminal(stack);
+        int col = getPrecedenceIndex(curr);
+        int row = getPrecedenceIndex(topTerminal->tokenType);
+
+        // ')' na hlbke 0 patri volajucemu (koniec argumentov), nie vyrazu
+        if (curr == TOK_R_PARENTHESES && parenCount == 0)
+            col = indEnd;
+
+        if (row == indEnd && col == indEnd) break;
+        char action = precedenceTable[row][col];
+
+        if (action == '<' || action == '='){
+            if (action == '<') insertShift(stack);
+            StackItem item = { .type = terminal, .tokenType = curr };
+            push(stack, item);
+
+            // zatvorky pocitaj len pri shifte
+            if (curr == TOK_L_PARENTHESES) parenCount++;
+            if (curr == TOK_R_PARENTHESES) parenCount--;
+            prevOperand = (getPrecedenceIndex(curr) == indIdVal || curr == TOK_R_PARENTHESES);
+
+            parserAdvance(p, NL_OPTIONAL);
+        } else if (action == '>'){
+            reduceRule(stack);
+        } else {
+            fprintf(stderr, "Syntax err on line %d: bad expression.\n", p->currentToken.pos.line);
+            exit(2);
+        }
+    }
+
+    // na zasobniku musi ostat presne: $ E
+    if (stack->top != 1 || stack->items[1].type != nonTerminal){
+        fprintf(stderr, "Syntax err on line %d: bad expression.\n", p->currentToken.pos.line);
+        exit(2);
+    }
+    stackDtor(stack);
+}
+
+/*
 void parseExpression(Parser* p, nlRule rule){
  // TODO urobit zmena op na unarny ked treba
  // TODO semanticka kontrola
@@ -365,6 +450,7 @@ void parseExpression(Parser* p, nlRule rule){
     }
     stackDtor(stack);
 }
+*/
 
 int getPrecedenceIndex(tokenType type){
     switch (type){
