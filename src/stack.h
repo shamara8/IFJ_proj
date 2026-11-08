@@ -19,7 +19,7 @@ typedef enum{
 typedef struct StackItem{
     itemType type; /**< The type of item */
     int tokenType; /**< The type of token  */
-    void* node; /**< A generic pointer to the item */
+    // void* node; /**< A generic pointer to the item */
 } StackItem;
 
 /**

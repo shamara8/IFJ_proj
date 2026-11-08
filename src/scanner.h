@@ -1,5 +1,3 @@
-#include "temp.h"
-
 #include <stdbool.h>
 
 /**

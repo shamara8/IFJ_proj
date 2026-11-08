@@ -85,9 +85,55 @@ void parseMain(Parser* p, nlRule rule);
  */
 void parseFunction(Parser* p, nlRule rule);
 
+/**
+ * @brief Function for parsing the body of a function
+ * 
+ * @param p Parser to be used
+ */
 void parseFunctionBody(Parser* p);
 
+/**
+ * @brief Parsing for expressions using precedence analysis
+ * 
+ * @param p Parser to be used
+ * @param rule Newline rule to be applied
+ */
 void parseExpression(Parser* p, nlRule rule);
+
+/**
+ * @brief Parsing function for if statements
+ * 
+ * @param p Parser to be used
+ */
+void parseIf(Parser* p);
+
+/**
+ * @brief Parsing function for else statements
+ * 
+ * @param p Parser to be used
+ */
+void parseElse(Parser* p);
+
+/**
+ * @brief Parsing function for the body of an else statement
+ * 
+ * @param p Parser to be used
+ */
+void parseElseBody(Parser* p);
+
+/**
+ * @brief Parsing function for expression blocks (in else etc.)
+ * 
+ * @param p Parser to be used
+ */
+void parseExpBlock(Parser* p);
+
+/**
+ * @brief Parsing function for multiple statements
+ * 
+ * @param p Parser to be used
+ */
+void parseStarementList(Parser* p);
 
 /**
  * @brief Enum used for an index in the precedence table
@@ -108,24 +154,11 @@ typedef enum {
     countOfInd
 } precedenceTableIndex;
 
+extern const char precedenceTable[countOfInd][countOfInd];
+
 /**
  * @brief Precedence table used for the precedence analysis of expressions
  */
-const char precedenceTable[countOfInd][countOfInd] = {
-//  |'.' |'*' |'+' |'>' | == | && |'||'|'U' |'(' |')' |'i' |'$'     '$' - end symbol
-    {'>', '>', '>', '>', '>', '>', '>', '>', '-', '>', '<', '>'}, // '.'
-    {'<', '>', '>', '>', '>', '>', '>', '<', '<', '>', '<', '>'}, // '*'
-    {'<', '<', '>', '>', '>', '>', '>', '<', '<', '>', '<', '>'}, // '+.-'
-    {'<', '<', '<', '-', '>', '>', '>', '<', '<', '>', '<', '>'}, // '<>='
-    {'<', '<', '<', '-', '-', '>', '>', '<', '<', '>', '<', '>'}, // '==,!='
-    {'<', '<', '<', '<', '<', '>', '>', '<', '<', '>', '<', '>'}, // '&&'
-    {'<', '<', '<', '<', '<', '<', '>', '<', '<', '>', '<', '>'}, // '||'
-    {'<', '>', '>', '>', '>', '>', '>', '<', '<', '>', '<', '>'}, // unary +,-,!
-    {'<', '<', '<', '<', '<', '<', '<', '<', '<', '=', '<', '>'}, // '('
-    {'>', '>', '>', '>', '>', '>', '>', '>', '-', '>', '-', '>'}, // ')'
-    {'<', '>', '>', '>', '>', '>', '>', '-', '-', '>', '-', '>'}, // 'i'
-    {'<', '<', '<', '<', '<', '<', '<', '<', '<', '-', '<', '$'}  // '$' - start symbol
-};
 
 /**
  * @brief Function used to determine if a token is an operator token

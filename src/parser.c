@@ -6,6 +6,23 @@
 
 #include "parser.h"
 
+//precedence table init
+const char precedenceTable[countOfInd][countOfInd] = {
+//  |'.' |'*' |'+' |'>' | == | && |'||'|'U' |'(' |')' |'i' |'$'     '$' - end symbol
+    {'>', '>', '>', '>', '>', '>', '>', '>', '-', '>', '<', '>'}, // '.'
+    {'<', '>', '>', '>', '>', '>', '>', '<', '<', '>', '<', '>'}, // '*'
+    {'<', '<', '>', '>', '>', '>', '>', '<', '<', '>', '<', '>'}, // '+.-'
+    {'<', '<', '<', '-', '>', '>', '>', '<', '<', '>', '<', '>'}, // '<>='
+    {'<', '<', '<', '-', '-', '>', '>', '<', '<', '>', '<', '>'}, // '==,!='
+    {'<', '<', '<', '<', '<', '>', '>', '<', '<', '>', '<', '>'}, // '&&'
+    {'<', '<', '<', '<', '<', '<', '>', '<', '<', '>', '<', '>'}, // '||'
+    {'<', '>', '>', '>', '>', '>', '>', '<', '<', '>', '<', '>'}, // unary +,-,!
+    {'<', '<', '<', '<', '<', '<', '<', '<', '<', '=', '<', '>'}, // '('
+    {'>', '>', '>', '>', '>', '>', '>', '>', '-', '>', '-', '>'}, // ')'
+    {'<', '>', '>', '>', '>', '>', '>', '-', '-', '>', '-', '>'}, // 'i'
+    {'<', '<', '<', '<', '<', '<', '<', '<', '<', '-', '<', '$'}  // '$' - start symbol
+};
+
 // Inicialize parser
 void parserInit(Parser *p, Scanner *s, nlRule rule)
 {
@@ -170,47 +187,88 @@ void parseFunction(Parser* p, nlRule rule){
     //
 }
 
-// void parseIf(Parser* p){
+void parseIf(Parser* p){
+    parserConsume(p, TOK_KW_IF, NL_FORBIDDEN);
+    parseExpression(p, NL_FORBIDDEN);
+    parserConsume(p, TOK_KW_THEN, NL_REQUIRED);
+    parseExpBlock(p);
+    parseElse(p);
+}
 
-// }
+void parseElse(Parser* p){
+    if (p->currentToken.type != TOK_KW_ELSE){
+        return;
+    }
+    parserConsume(p, TOK_KW_ELSE, NL_OPTIONAL);
+    parseElseBody(p);
+}
+
+void parseElseBody(Parser* p){
+    if (p->currentToken.type == TOK_KW_IF){
+        parseIf(p);
+    } else {
+        parseExpBlock(p);
+    }
+}
+
+void parseExpBlock(Parser* p){
+    if (p->currentToken.type == TOK_INDENT){
+        parserConsume(p, TOK_INDENT, NL_FORBIDDEN);
+        // parseStatementList(p); TODO neni spravene zatial
+        parserConsume(p, TOK_DEDENT, NL_REQUIRED);
+    } else {
+        parseExpression(p, NL_OPTIONAL);
+    }
+}
+
+void parseStatementList(Parser* p){
+    
+}
 
 void parseExpression(Parser* p, nlRule rule){
  // TODO urobit zmena op na unarny ked treba
+ // TODO semanticka kontrola
     Stack* stack = stackCtor();
     StackItem dollar;
-    dollar.node = NULL;
+    // dollar.node = NULL;
     dollar.tokenType = TOK_START;
     dollar.type = terminal;
     push(stack, dollar);
     int parenCount = 0;
     while (true){
         tokenType curr = p->currentToken.type;
-        if (curr == TOK_NEWLINE){
-            if (parenCount > 0){
-                parserAdvance(p, NL_OPTIONAL);
-                continue;
-            }
+        if (curr == TOK_NEWLINE && parenCount > 0){
+            parserAdvance(p, NL_OPTIONAL);
+            continue;
         }
+
         if (curr == TOK_L_PARENTHESES) parenCount++;
         if (curr == TOK_R_PARENTHESES) parenCount--;
-        if (curr == TOK_KW_IF){
-            parseIf(p);
-            curr = TOK_ID;
-        }
+        // if (curr == TOK_KW_IF){
+        //     parseIf(p);
+        //     curr = TOK_ID;
+        // }
         StackItem* topTerminal = getTopTerminal(stack);
-        if ((curr == TOK_EOF || curr == TOK_NEWLINE) && topTerminal->tokenType == TOK_START) break;
+        // if ((curr == TOK_EOF || curr == TOK_NEWLINE) && topTerminal->tokenType == TOK_START) break;
         int col = getPrecedenceIndex(curr);
         int row = getPrecedenceIndex(topTerminal->tokenType);
+        if (row == indEnd && col == indEnd) break;
         char action = precedenceTable[row][col];
+
         if (action == '<'){
             insertShift(stack);
-            StackItem item = {terminal, curr, NULL};
-            push(stack, item);
-            parserAdvance(p, NL_OPTIONAL);
+            StackItem item = {terminal, curr};
+            if (curr == TOK_KW_IF){
+                parseIf(p);
+                push(stack, item);
+            } else {
+                push(stack, item);
+                parserAdvance(p, NL_OPTIONAL);
+            }
         } else if (action == '>'){
             reduceRule(stack);
         } else if (action == '='){
-            StackItem item = {terminal, curr, NULL};
+            StackItem item = {terminal, curr};
             push(stack, item);
             parserAdvance(p, NL_OPTIONAL);
         } else {
@@ -246,6 +304,8 @@ int getPrecedenceIndex(tokenType type){
         case TOK_ID: case TOK_INT: case TOK_DOUBLE: 
         case TOK_STRING: case TOK_KW_TRUE: case TOK_KW_FALSE:
             return indIdVal;
+        case TOK_START:
+            return indEnd;
         default:
             return indEnd;
     }
@@ -281,7 +341,7 @@ void reduceRule(Stack* stack){
         item.tokenType == TOK_DOUBLE || item.tokenType == TOK_STRING ||
         item.tokenType == TOK_KW_TRUE || item.tokenType == TOK_KW_FALSE){
             StackItem E;
-            E.node = NULL;
+            // E.node = NULL;
             E.tokenType = TOK_E;
             E.type = nonTerminal;
             push(stack, E);
@@ -296,7 +356,7 @@ void reduceRule(Stack* stack){
             (op.tokenType == TOK_UNARY_MINUS && item.type == nonTerminal)){
                 StackItem E;
                 E.type = nonTerminal;
-                E.node = NULL;
+                // E.node = NULL;
                 E.tokenType = TOK_E;
                 push(stack, E);
                 return;
@@ -313,7 +373,7 @@ void reduceRule(Stack* stack){
             item2.type == nonTerminal && 
             item1.tokenType == TOK_R_PARENTHESES){
                 StackItem E;
-                E.node = NULL;
+                // E.node = NULL;
                 E.tokenType = TOK_E;
                 E.type = nonTerminal;
                 push(stack, E);
@@ -321,14 +381,14 @@ void reduceRule(Stack* stack){
                 item2.tokenType == TOK_DOT && 
                 item3.tokenType == TOK_ID){
                     StackItem E;
-                    E.node = NULL;
+                    // E.node = NULL;
                     E.tokenType = TOK_E;
                     E.type = nonTerminal;
                     push(stack, E);
         } else if (item1.type == nonTerminal && isOperator(item2.tokenType) && 
                 item3.type == nonTerminal) {
                     StackItem E;
-                    E.node = NULL;
+                    // E.node = NULL;
                     E.tokenType = TOK_E;
                     E.type = nonTerminal;
                     push(stack, E);
