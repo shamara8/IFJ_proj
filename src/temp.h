@@ -19,16 +19,16 @@ typedef enum symbolType{
     symbolFunc /**< Function */
 } symbolType;
  // TODO 
-typedef struct funcData{
+typedef struct FuncData{
         int parCount;
         dataType* paramType;
-    } funcData;
+    } FuncData;
 
 /**
  * @brief Data structure for storing symbol data
  */
-typedef struct symbolData{
+typedef struct SymbolData{
     symbolType symbolType; /**< Symbol type (variable/function)*/
     dataType dataType; /**< Data type of the variable/function*/
-    funcData* funcData; // TODO 
-} symbolData;
+    FuncData* funcData; // TODO 
+} SymbolData;
