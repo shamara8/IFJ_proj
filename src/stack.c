@@ -2,8 +2,8 @@
 #include <stdlib.h>
 #include <stdio.h>
 
-Stack* stackCtor(Stack* stack){
-    stack = malloc(sizeof(Stack));
+Stack* stackCtor(){
+    Stack* stack = malloc(sizeof(Stack));
     // check for the allocation
     if (stack == NULL){
         fprintf(stderr, "Error while allocating stack memory\n");

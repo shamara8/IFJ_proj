@@ -18,7 +18,7 @@ typedef enum{
  */
 typedef struct StackItem{
     itemType type; /**< The type of item */
-    int token_type; /**< The type of token  */
+    int tokenType; /**< The type of token  */
     void* node; /**< A generic pointer to the item */
 } StackItem;
 
@@ -37,7 +37,7 @@ typedef struct Stack{
  * @param stack Stack to inicialized
  * @return Returns the inicialized stack
  */
-Stack* stackCtor(Stack* stack);
+Stack* stackCtor();
 
 /**
  * @brief Dtor for the stack

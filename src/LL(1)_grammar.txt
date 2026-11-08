@@ -1,5 +1,6 @@
 # eps -> Epsilon
-<program> -> TOK_KW_IMPORT TOK_KW_IFJ26 <optSemicolon> <globalElementList> TOK_EOF 
+# optSemicolon tam nema byt
+<program> -> TOK_KW_IMPORT TOK_KW_IFJ26 <globalElementList> TOK_EOF 
 <optSemicolon> -> TOK_SEMICOLON | eps
 <globalElementList> -> <function> <globalElementList> | <main> <globalElementList> | eps 
 <function> -> TOK_KW_DEF TOK_ID TOK_L_PARENTHESES <paramList> TOK_R_PARENTHESES <functionReturnType> TOK_ASSIGN <functionBody>
@@ -9,33 +10,28 @@
         <valueType> -> TOK_COLON <type>
     <paramNext> -> TOK_COMMA TOK_ID <valueType> <paramNext> | eps
     <functionBody> -> TOK_INDENT <statementList> TOK_DEDENT
-    <functionBody> -> <statement> <optSemicolon>
-        <statementList> -> <statement> <optSemicolon> <statementList> | eps
+    <functionBody> -> <statement>
+        <statementList> -> <statement> <statementList> | eps
     <returnStatement> -> TOK_KW_RETURN <returnValue>
-        <returnValue> -> <expression> <optSemicolon> | eps
+        <returnValue> -> <expression> | eps
 <main> -> TOK_KW_MAIN TOK_KW_DEF TOK_ID TOK_L_PARENTHESES TOK_R_PARENTHESES TOK_COLON (no whitespace inbetween the tokens) TOK_KW_UNIT TOK_ASSIGN <functionBody>
 <statement> -> <variable> | <id> | <if> | <while> | <expression> | <returnStatement> | <for>
     <variable> -> TOK_KW_VAR TOK_ID <varTail>
     <variable> -> TOK_KW_VAL TOK_ID <varTail>
         <varTail> -> <optValueType> TOK_ASSIGN <varValue>
             <optValueType> -> TOK_COLON <type> | eps
-            <varValue> -> <expression> <optSemicolon> | <ifControlExt>
+            <varValue> -> <expression> | <ifControlExt>
                 <ifControlExt> -> TOK_KW_IF <expression> TOK_KW_THEN <expBlock> TOK_KW_ELSE <expBlock>
                     <expBlock> -> TOK_INDENT <statementList> TOK_DEDENT
-                    <expBlock> -> <expression> <optSemicolon>
+                    <expBlock> -> <expression>
 <id> -> TOK_ID <idTail>
-        <idTail> -> TOK_L_PARENTHESES <arguments> TOK_R_PARENTHESES <optSemicolon>
+        <idTail> -> TOK_L_PARENTHESES <arguments> TOK_R_PARENTHESES
             <arguments> -> <expression> <nextArgument> | eps
                 <nextArgument> -> TOK_COMMA <expression> <nextArgument> | eps
-        <idTail> -> TOK_ASSIGN <expression> <optSemicolon>
+        <idTail> -> TOK_ASSIGN <expression>
         <idTail> -> eps
 <expression> ->  call precedence analysis
                 # precedencna zavola parse if ked bude if ako vyraz
-    <interpolatedString> -> TOK_S_STR_START <interpolatedParts> TOK_S_STR_END
-        <interpolatedParts> -> TOK_S_STR_TEXT <interpolatedParts>
-        <interpolatedParts> -> TOK_S_STR_VAR TOK_ID <interpolatedParts>
-        <interpolatedParts> -> TOK_S_STR_EXPR_START <expression> TOK_S_STR_EXPR_END <interpolatedParts>
-        <interpolatedParts> -> eps
 <if> -> TOK_KW_IF <expression> TOK_KW_THEN <expBlock> <else>
     <else> -> TOK_KW_ELSE <elseBody>
         <elseBody> -> TOK_KW_IF <expression> TOK_KW_THEN <expBlock> <else>
@@ -43,7 +39,7 @@
     <else> -> eps
 <while> -> TOK_KW_WHILE <expression> TOK_KW_DO <whileBody>
     <whileBody> -> TOK_INDENT <statementList> TOK_DEDENT
-    <whileBody> -> <statement> <optSemicolon>
+    <whileBody> -> <statement>
 <for> -> TOK_KW_FOR <forControl> TOK_KW_DO <forBody>
     <forControl> -> TOK_INDENT <generator> <guards> TOK_DEDENT
     <forControl> -> <generator> <guards>

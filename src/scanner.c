@@ -83,14 +83,14 @@ Token processToken(Scanner* scanner, tokenType type, nlRule rule){
     token.pos  = scanner->tokenPos;
 
     // Check if newline rules are violated and set the token type to TOK_ERR if necessary
-    if(rule == NL_FORBIDDEN && type == TOK_NEWLINE){
+    if(rule == NL_FORBIDDEN && (type == TOK_NEWLINE || type == TOK_EOF)){
         token.type = TOK_ERR;
     } else
-    if(rule == NL_REQUIRED && type != TOK_NEWLINE){ // neviem ci aj toto pridat: && type != TOK_EOF
+    if(rule == NL_REQUIRED && (type != TOK_NEWLINE && type != TOK_EOF && type != TOK_DEDENT)){
         token.type = TOK_ERR;
     }
 
-    switch(type){
+    switch(token.type){
         case TOK_INT:
             token.value.numI = atoi(scanner->tempToken.val);
             break;
@@ -151,6 +151,10 @@ bool commentNext(Scanner*scanner){
 
 char getNextChar(Scanner* scanner){
     char next = scanner->next;
+
+    if(next == '\0') {
+        return next; // End of input
+    }
     
     if(next == '\n'){
         scanner->curPos.line++;
@@ -204,8 +208,8 @@ Token getNext(Scanner* scanner, nlRule rule){
                 switch(scanner->cur){
                     tokenType symbolTokenType;
                     // single character symbols
-                    case '&': case '^': case '*': case '#': case '+':
-                    case '-': case ':': case ';': case '%': case ',': case '\'':
+                    case '^': case '*': case '#': case '+': case '-': 
+                    case ':': case ';': case '%': case ',': case '\'':
                         addCurToTempToken(scanner);
                         symbolTokenType = getSymbolTokenType(scanner->tempToken.val);
                         token = processToken(scanner, symbolTokenType, rule);
@@ -244,11 +248,38 @@ Token getNext(Scanner* scanner, nlRule rule){
                         if(scanner->next == '='){
                             scanner->state = waitEx;
                             break;
-                        } else if (isnumber(scanner->next)){
-                            token = processToken(scanner, TOK_UNARY_NOT, rule);
-                            return token;
                         }
-                        token = processToken(scanner, TOK_ERR, rule);
+                        token = processToken(scanner, TOK_NOT, rule);
+
+                        return(token);
+
+                    case '&': 
+                        if(scanner->next == '&'){
+                            scanner->state = start; // No need to wait, we can process it immediately
+                            addCurToTempToken(scanner);
+                            scanner->cur = getNextChar(scanner); // Advance to the next character to add the second '&'
+                            addCurToTempToken(scanner); // Add both '&' characters
+                            symbolTokenType = getSymbolTokenType(scanner->tempToken.val);
+                            token = processToken(scanner, symbolTokenType, rule);
+                            
+                            return(token);
+                        }
+                        token = processToken(scanner, TOK_ERR, rule); // Error: Single '&' is not valid
+
+                        return(token);
+
+                    case '|': 
+                        if(scanner->next == '|'){
+                            scanner->state = start; // No need to wait, we can process it immediately
+                            addCurToTempToken(scanner);
+                            scanner->cur = getNextChar(scanner); // Advance to the next character to add the second '&'
+                            addCurToTempToken(scanner); // Add both '&' characters
+                            symbolTokenType = getSymbolTokenType(scanner->tempToken.val);
+                            token = processToken(scanner, symbolTokenType, rule);
+                            
+                            return(token);
+                        }
+                        token = processToken(scanner, TOK_ERR, rule); // Error: Single '&' is not valid
 
                         return(token);
 
@@ -293,10 +324,14 @@ Token getNext(Scanner* scanner, nlRule rule){
                         break;
                     
                     case '.':
-                        addCurToTempToken(scanner);
-                        scanner->state = numberLoop;
-                        scanner->doubleLength = 0;
-                        break;
+                        if(isdigit((unsigned char)(scanner->next))){
+                            addCurToTempToken(scanner);
+                            scanner->state = numberLoop;
+                            scanner->doubleLength = 0;
+                            break;
+                        }
+                        token = processToken(scanner, TOK_DOT, rule);
+                        return(token);
                     
                     case '0':
                         addCurToTempToken(scanner);
@@ -357,11 +392,17 @@ Token getNext(Scanner* scanner, nlRule rule){
                         scanner->indent.lineStartCount++;
                         break;
                     case '\t':
+                        if (scanner->indent.lineStartCount == 0 && (scanner->next == '\n' || scanner->next == '\0')) {
+                            // Ignore a tab only line
+                            break;
+                        }
                         if (scanner->indent.lineStart){
                             token = processToken(scanner, TOK_ERR, rule); // Error: Tabs are not allowed for indentation
                             scanner->state = start;
                             return(token);
                         }
+                        break;
+                    case '\r':
                         break;
                     case '\n':
                         // Empty line, reset lineStartCount and continue waiting for indentation
@@ -519,11 +560,12 @@ Token getNext(Scanner* scanner, nlRule rule){
                     case '\\':
                         scanner->state = stringEscSeq;
                         break;
-                    case '\0':
+                    case '\0': case '\n':
                         scanner->tokenPos = scanner->curPos;
                         token = processToken(scanner, TOK_ERR, rule);
-                        scanner->state = start;
-                        scanner->advance = false;
+                        scanner->state = waitIndent;
+                        scanner->indent.lineStartCount = 0;
+                        scanner->indent.lineStart = true;
                         return(token);
                     default:
                         addCurToTempToken(scanner);
@@ -750,6 +792,13 @@ Token getNext(Scanner* scanner, nlRule rule){
                         scanner->doubleLength++;
                         break;
                     case 'e': case 'E':
+                        if(scanner->doubleLength == 0){
+                            // If there is no number after the decimal point, return an error
+                            token = processToken(scanner, TOK_ERR, rule);
+                            scanner->state = start;
+                            scanner->advance = false;
+                            return(token);
+                        }
                         addCurToTempToken(scanner);
                         scanner->state = expStart;
                         break;

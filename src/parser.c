@@ -100,8 +100,8 @@ void parseType(Parser *p, nlRule rule)
 
 void parseProgram(Parser* p, nlRule rule){
     parserConsume(p, TOK_KW_IMPORT, NL_FORBIDDEN);
-    // parserConsume(p, TOK_KW_IFJ26, NL_REQUIRED) tento token zatial neni ten sa dorobi
-    parseOptSemicolon(p);
+    parserConsume(p, TOK_KW_IFJ26, NL_REQUIRED);
+    // parseOptSemicolon(p);
     parseGlobalElementList(p);
     parserConsume(p, TOK_EOF, NL_FORBIDDEN);
 }
@@ -170,14 +170,61 @@ void parseFunction(Parser* p, nlRule rule){
     //
 }
 
+// void parseIf(Parser* p){
+
+// }
+
 void parseExpression(Parser* p, nlRule rule){
  // TODO urobit zmena op na unarny ked treba
+    Stack* stack = stackCtor();
+    StackItem dollar;
+    dollar.node = NULL;
+    dollar.tokenType = TOK_START;
+    dollar.type = terminal;
+    push(stack, dollar);
+    int parenCount = 0;
+    while (true){
+        tokenType curr = p->currentToken.type;
+        if (curr == TOK_NEWLINE){
+            if (parenCount > 0){
+                parserAdvance(p, NL_OPTIONAL);
+                continue;
+            }
+        }
+        if (curr == TOK_L_PARENTHESES) parenCount++;
+        if (curr == TOK_R_PARENTHESES) parenCount--;
+        if (curr == TOK_KW_IF){
+            parseIf(p);
+            curr = TOK_ID;
+        }
+        StackItem* topTerminal = getTopTerminal(stack);
+        if ((curr == TOK_EOF || curr == TOK_NEWLINE) && topTerminal->tokenType == TOK_START) break;
+        int col = getPrecedenceIndex(curr);
+        int row = getPrecedenceIndex(topTerminal->tokenType);
+        char action = precedenceTable[row][col];
+        if (action == '<'){
+            insertShift(stack);
+            StackItem item = {terminal, curr, NULL};
+            push(stack, item);
+            parserAdvance(p, NL_OPTIONAL);
+        } else if (action == '>'){
+            reduceRule(stack);
+        } else if (action == '='){
+            StackItem item = {terminal, curr, NULL};
+            push(stack, item);
+            parserAdvance(p, NL_OPTIONAL);
+        } else {
+            fprintf(stderr, "error\n");
+            exit(2);
+        }
+    }
+    stackDtor(stack);
 }
 
 int getPrecedenceIndex(tokenType type){
     switch (type){
-        // case TOK_DOT:
-        //     return indDot; TODO spravit token na '.'
+        case TOK_DOT:
+            return indDot;
         case TOK_MUL: case TOK_DIV:
             return indMulDiv;
         case TOK_PLUS: case TOK_MINUS:
@@ -186,11 +233,11 @@ int getPrecedenceIndex(tokenType type){
             return indRel;
         case TOK_EQ: case TOK_NEQ:
             return indEqNoteq;
-        // case TOK_AND:
-        //     return indAnd; TODO token na and
-        // case TOK_OR:
-        //     return indOr; TODO token na or
-        case TOK_UNARY_PLUS: case TOK_UNARY_MINUS: case TOK_UNARY_NOT:
+        case TOK_AND:
+            return indAnd;
+        case TOK_OR:
+            return indOr;
+        case TOK_UNARY_PLUS: case TOK_UNARY_MINUS: case TOK_KW_NOT:
             return indUnary;
         case TOK_L_PARENTHESES:
             return indLPara;
@@ -219,65 +266,70 @@ bool isOperator(tokenType type){
 void reduceRule(Stack* stack){
     StackItem items[STACK_MAX_SIZE];
     int count = 0;
+    // popping from the stack until i get to the shift '<'
     while (stack->top >= 0 && stack->items[stack->top].type != shift){
         items[count++] = pop(stack);
     }
+    // if shift is the next character remove it
     if (stack->top >= 0 && stack->items[stack->top].type == shift){
         pop(stack);
     }
+    //if 1 item was popped, can only be 'i' : E -> i
     if (count == 1){
         StackItem item = items[0];
-        if (item.token_type == TOK_ID || item.token_type == TOK_INT || 
-        item.token_type == TOK_DOUBLE || item.token_type == TOK_STRING ||
-        item.token_type == TOK_KW_TRUE || item.token_type == TOK_KW_FALSE){
+        if (item.tokenType == TOK_ID || item.tokenType == TOK_INT || 
+        item.tokenType == TOK_DOUBLE || item.tokenType == TOK_STRING ||
+        item.tokenType == TOK_KW_TRUE || item.tokenType == TOK_KW_FALSE){
             StackItem E;
             E.node = NULL;
-            E.token_type = 0;
+            E.tokenType = TOK_E;
             E.type = nonTerminal;
             push(stack, E);
             return;
         }
+    // if 2 items were popped, can be E -> +E | -E | !E (unary operators)
     } else if (count == 2){
         StackItem op = items[1];
         StackItem item = items[0];
-        if ((op.token_type == TOK_UNARY_NOT && item.type == nonTerminal) || 
-            (op.token_type == TOK_UNARY_PLUS && item.type == nonTerminal) ||
-            (op.token_type == TOK_UNARY_MINUS && item.type == nonTerminal)){
+        if ((op.tokenType == TOK_KW_NOT && item.type == nonTerminal) || 
+            (op.tokenType == TOK_UNARY_PLUS && item.type == nonTerminal) ||
+            (op.tokenType == TOK_UNARY_MINUS && item.type == nonTerminal)){
                 StackItem E;
                 E.type = nonTerminal;
                 E.node = NULL;
-                E.token_type = 0;
+                E.tokenType = TOK_E;
                 push(stack, E);
                 return;
         } else {
             fprintf(stderr, "Error, wrong unary expression");
             exit(2);
         }
+    // if 3 items were popped, can be E -> (E) | E.id | E op E
     } else if (count == 3){
         StackItem item1 = items[0];
         StackItem item2 = items[1];
         StackItem item3 = items[2];
-        if (item3.token_type == TOK_L_PARENTHESES && 
+        if (item3.tokenType == TOK_L_PARENTHESES && 
             item2.type == nonTerminal && 
-            item1.token_type == TOK_R_PARENTHESES){
+            item1.tokenType == TOK_R_PARENTHESES){
                 StackItem E;
                 E.node = NULL;
-                E.token_type = 0;
+                E.tokenType = TOK_E;
                 E.type = nonTerminal;
                 push(stack, E);
         } else if (item1.type == nonTerminal && 
-                item2.token_type == TOK_DOT && 
-                item3.token_type == TOK_ID){
+                item2.tokenType == TOK_DOT && 
+                item3.tokenType == TOK_ID){
                     StackItem E;
                     E.node = NULL;
-                    E.token_type = 0;
+                    E.tokenType = TOK_E;
                     E.type = nonTerminal;
                     push(stack, E);
-        } else if (item1.type == nonTerminal && isOperator(item2.token_type) && 
+        } else if (item1.type == nonTerminal && isOperator(item2.tokenType) && 
                 item3.type == nonTerminal) {
                     StackItem E;
                     E.node = NULL;
-                    E.token_type = 0;
+                    E.tokenType = TOK_E;
                     E.type = nonTerminal;
                     push(stack, E);
         } else {
