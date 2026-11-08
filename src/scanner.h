@@ -43,36 +43,38 @@ typedef enum scannerState {
  * @brief Enum used to define token types
  */
 typedef enum tokenType {
-    TOK_EOF,
-    TOK_ERR,
+    TOK_EOF,    /**< End of file */
+    TOK_ERR,    /**< Error token */
 
     // keyword definitions
     TOK_KW_DEF, TOK_KW_DO, TOK_KW_DOUBLE, TOK_KW_ELSE, 
     TOK_KW_IF, TOK_KW_IMPORT, TOK_KW_INT, TOK_KW_RETURN,
     TOK_KW_STRING, TOK_KW_THEN, TOK_KW_UNIT, TOK_KW_VAL,
-    TOK_KW_VAR, TOK_KW_WHILE, TOK_KW_BOOL, TOK_KW_FOR,
-    TOK_KW_TO, TOK_KW_UNTIL, TOK_KW_BY,
+    TOK_KW_VAR, TOK_KW_WHILE, TOK_KW_BOOL, 
+    TOK_KW_NOT, TOK_KW_AND, TOK_KW_OR,
+    TOK_KW_FOR, TOK_KW_TO, TOK_KW_UNTIL, TOK_KW_BY,
     TOK_KW_TRUE, TOK_KW_FALSE, TOK_KW_MAIN, TOK_KW_IFJ26,
 
     // data types
-    TOK_STRING,
-    TOK_INT,
-    TOK_DOUBLE,
-
+    TOK_STRING, TOK_INT, TOK_DOUBLE,
     TOK_ID,
 
     // operators and symbols
     TOK_EQ, TOK_NEQ, TOK_LT, TOK_GT, TOK_LE, TOK_GE,
-    TOK_PLUS, TOK_MINUS, TOK_MUL, TOK_DIV,
-    TOK_ASSIGN, TOK_AMPERSAND, TOK_POW, TOK_POUND,
-    TOK_AT, TOK_COLON, TOK_SEMICOLON, TOK_PERCENT, TOK_COMMA,
+    TOK_PLUS, TOK_UNARY_PLUS, TOK_MINUS, TOK_UNARY_MINUS,
+    TOK_MUL, TOK_DIV,TOK_POW, TOK_POUND,
+    TOK_ASSIGN, TOK_NOT, TOK_AND, TOK_OR,
+    TOK_AT, TOK_COLON, TOK_SEMICOLON, TOK_PERCENT,
+    TOK_COMMA, TOK_DOT,
     TOK_FOR_ASSIGN,
 
     TOK_L_PARENTHESES, TOK_R_PARENTHESES,   /**< Left and right parentheses () */
     TOK_L_BRACKET, TOK_R_BRACKET,           /**< Left and right brackets [] */
     TOK_L_BRACES, TOK_R_BRACES,             /**< Left and right braces {} */
 
-    TOK_INDENT, TOK_DEDENT, TOK_NEWLINE
+    TOK_INDENT, TOK_DEDENT, TOK_NEWLINE,    /**< Indentation tokens */
+
+    TOK_START, TOK_END, TOK_E,      /**< Special tokens for the parser */
 
 } tokenType;
 
@@ -185,6 +187,9 @@ static const TokenAssign keywords[] = {
     {"var", TOK_KW_VAR},
     {"while", TOK_KW_WHILE},
     {"Boolean", TOK_KW_BOOL},
+    {"not", TOK_KW_NOT},
+    {"and", TOK_KW_AND},
+    {"or", TOK_KW_OR},
     {"for", TOK_KW_FOR},
     {"to", TOK_KW_TO},
     {"until", TOK_KW_UNTIL},
@@ -210,7 +215,9 @@ static const TokenAssign symbols[] = {
     {"*", TOK_MUL},
     {"/", TOK_DIV},
     {"=", TOK_ASSIGN},
-    {"&", TOK_AMPERSAND},
+    {"&&", TOK_AND},
+    {"||", TOK_OR},
+    {"!", TOK_NOT},
     {"^", TOK_POW},
     {"#", TOK_POUND},
     {"@", TOK_AT},
@@ -218,6 +225,8 @@ static const TokenAssign symbols[] = {
     {";", TOK_SEMICOLON},
     {"%", TOK_PERCENT},
     {",", TOK_COMMA},
+    {".", TOK_DOT},
+    {"<-", TOK_FOR_ASSIGN},
 
     {"(", TOK_L_PARENTHESES}, {")", TOK_R_PARENTHESES},
     {"[", TOK_L_BRACKET},     {"]", TOK_R_BRACKET},
