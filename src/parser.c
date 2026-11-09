@@ -6,6 +6,27 @@
 
 #include "parser.h"
 
+// Vynulujeme obe tabulky
+// currentTable
+symtable* globalTable = NULL;
+symtable* currentTable = NULL;
+
+
+// Napr na vnoreny blok ci funkciu
+void enterScope() {
+    symtable* newTable = tableInit(50);
+    newTable->parent = currentTable; // Prepojenie na rodiča
+    currentTable = newTable;        // Posunieme aktuálny kontext
+}
+
+// Zavoláš pri odchode z bloku / funkcie
+void exitScope() {
+    if (currentTable == NULL) return;
+    symtable* parentTable = currentTable->parent;
+    tableDtor(currentTable);         // Znic lokalnu pamat
+    currentTable = parentTable;
+}
+
 //precedence table init
 const char precedenceTable[countOfInd][countOfInd] = {
 //  |'.' |'*' |'+' |'>' | == | && |'||'|'U' |'(' |')' |'i' |'$'     '$' - end symbol
@@ -293,7 +314,11 @@ void parseVariable(Parser* p){
         exit(3);
     }
     //TODO toto este asi nebude cele
-    SymbolData* data;
+    SymbolData* data = malloc(sizeof(SymbolData));
+    if (data == NULL) {
+        fprintf(stderr, "Error: Memory allocation failed\n");
+        exit(99);
+    }
     data->varData.isMutable = isMutable;
     tableInsert(globalTable, varName, data);
     parserConsume(p, TOK_ID, NL_FORBIDDEN);
@@ -614,6 +639,8 @@ void reduceRule(Stack* stack){
 int main(int argc, char** argv){
     // atexit(free_all); tato funkcia sa dorobi nech neni mem leak
     globalTable = tableInit(100);
-    tableDtor(globalTable);
+    currentTable = globalTable; // Na začiatku sme v globálnom scope
+
+    TableDtor(globalTable);
     return 0;
 }
