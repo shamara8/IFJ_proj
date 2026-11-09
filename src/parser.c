@@ -117,14 +117,21 @@ void parseValue(Parser *p, nlRule rule)
     }
 }
 
-void parseProgram(Parser* p, nlRule rule){
+void parseProgram(Parser* p){
     parserConsume(p, TOK_KW_IMPORT, NL_FORBIDDEN);
     parserConsume(p, TOK_KW_IFJ26, NL_REQUIRED);
-    // parseOptSemicolon(p);
     parseGlobalElementList(p);
     parserConsume(p, TOK_EOF, NL_FORBIDDEN);
 }
 
+// TODO prepisat new line if na tuto funkciu
+void isNewline(Parser* p){
+    if (p->currentToken.type == TOK_NEWLINE){
+        parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
+    }
+}
+
+// treba nejako spravit ze ak ide napr.: var x = 5; var y = 3 aby to islo, inak nemoze byt ';'
 void parseOptSemicolon(Parser* p){
     if (p->currentToken.type == TOK_SEMICOLON){
         parserConsume(p, TOK_SEMICOLON, NL_OPTIONAL);
@@ -132,12 +139,11 @@ void parseOptSemicolon(Parser* p){
 }
 
 void parseGlobalElementList(Parser* p){
-    //check to see if the 
     if (p->currentToken.type == TOK_KW_DEF){
         parseFunction(p, NL_REQUIRED);
         parseGlobalElementList(p);
     } else if (p->currentToken.type == TOK_KW_MAIN){
-        parseMain(p, NL_REQUIRED);
+        parseMain(p);
         parseGlobalElementList(p);
     } else if (p->currentToken.type == TOK_EOF){
         return ;
@@ -148,7 +154,7 @@ void parseGlobalElementList(Parser* p){
     }
 }
 
-void parseMain(Parser* p, nlRule rule){
+void parseMain(Parser* p){
     parserConsume(p, TOK_KW_MAIN, NL_OPTIONAL);
     parserConsume(p, TOK_KW_DEF, NL_FORBIDDEN);
     /*
@@ -180,13 +186,56 @@ void parseMain(Parser* p, nlRule rule){
     parserConsume(p, TOK_COLON, NL_FORBIDDEN);
     parserConsume(p, TOK_KW_UNIT, NL_FORBIDDEN);
     parserConsume(p, TOK_ASSIGN, NL_REQUIRED);
-    // parseFunctionBody(p);
+    parseFunctionBody(p);
 }
 
 void parseFunction(Parser* p, nlRule rule){
     parserConsume(p, TOK_KW_DEF, NL_FORBIDDEN);
     parserConsume(p, TOK_ID, NL_FORBIDDEN);
-    //
+    parserConsume(p, TOK_L_PARENTHESES, NL_OPTIONAL);
+    if (p->currentToken.type != TOK_R_PARENTHESES){
+        parseParamList(p);
+    }
+    parserConsume(p, TOK_R_PARENTHESES, NL_FORBIDDEN);
+    parseFunctionReturnType(p);
+    parserConsume(p, TOK_ASSIGN, NL_OPTIONAL);
+    parseFunctionBody(p);
+}
+
+void parseFunctionReturnType(Parser* p){
+    parserConsume(p, TOK_COLON, NL_FORBIDDEN);
+    parseType(p); // TODO ulozit hodnoru funkcie
+}
+
+//TODO preskocit indent v parametroch
+void parseParamList(Parser* p){
+    parserConsume(p, TOK_ID, NL_OPTIONAL);
+    parseValueType(p);
+    if (p->currentToken.type == TOK_COMMA){
+        parseParamNext(p);
+    }
+}
+
+void parseParamNext(Parser* p){
+    parserConsume(p, TOK_COMMA, NL_OPTIONAL);
+    parserConsume(p, TOK_ID, NL_OPTIONAL);
+    parseValueType(p);
+    if (p->currentToken.type == TOK_COMMA){
+        parseParamNext(p);
+    }
+}
+
+// TODO pozriet vsade kde mi ide TOK_DEDENT tak pred nim by mal prist new line
+void parseFunctionBody(Parser* p){
+    if (p->currentToken.type == TOK_NEWLINE){
+        parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
+        parserConsume(p, TOK_INDENT, NL_OPTIONAL);
+        parseStarementList(p);
+        parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
+        parserConsume(p, TOK_DEDENT, NL_OPTIONAL);
+    } else {
+        parseStatement(p);
+    }
 }
 
 void parseStatementList(Parser* p){
@@ -275,9 +324,83 @@ void parseWhileBody(Parser* p){
     }
 }
 
-// void parseFor(Parser* p){
+void parseFor(Parser* p){
+    parserConsume(p, TOK_KW_FOR, NL_OPTIONAL);
+    parseForControl(p);
+    parserConsume(p, TOK_KW_DO, NL_OPTIONAL);
+    parseForBody(p);
+}
 
-// }
+void parseForControl(Parser* p){
+    if (p->currentToken.type == TOK_NEWLINE){
+        parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
+    }
+    if (p->currentToken.type == TOK_INDENT){
+        parserConsume(p, TOK_INDENT, NL_OPTIONAL);
+    }
+    parseGenerator(p);
+    if (p->currentToken.type == TOK_NEWLINE){
+        parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
+        if (p->currentToken.type == TOK_KW_IF){
+            parseGuards(p);
+        }
+    }
+    if (p->currentToken.type == TOK_NEWLINE){
+        parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
+        parserConsume(p, TOK_DEDENT, NL_OPTIONAL);
+    }
+}
+
+void parseGenerator(Parser* p){
+    parserConsume(p, TOK_ID, NL_FORBIDDEN);
+    parserConsume(p, TOK_FOR_ASSIGN, NL_FORBIDDEN);
+    parseExpression(p, NL_FORBIDDEN);
+    parseRangeOp(p);
+}
+
+void parseRangeOp(Parser* p){
+    if (p->currentToken.type == TOK_KW_TO){
+        parserConsume(p, TOK_KW_TO, NL_FORBIDDEN);
+        parseExpression(p, NL_OPTIONAL);
+        if (p->currentToken.type == TOK_KW_BY)
+            parseOptBy(p);
+    } else if (p->currentToken.type == TOK_KW_UNTIL){
+        parserConsume(p, TOK_KW_UNTIL, NL_FORBIDDEN);
+        parseExpression(p, NL_OPTIONAL);
+        if (p->currentToken.type == TOK_KW_BY)
+            parseOptBy(p);
+    } else {
+        fprintf(stderr, "Error, expected 'to' or 'until'\n");
+        exit(2);
+    }
+}
+
+void parseOptBy(Parser* p){
+    parserConsume(p, TOK_KW_BY, NL_FORBIDDEN);
+    parseExpression(p, NL_OPTIONAL);
+}
+
+void parseGuards(Parser* p){
+    parserConsume(p, TOK_KW_IF, NL_FORBIDDEN);
+    parseExpression(p, NL_REQUIRED);
+    if (p->currentToken.type == TOK_NEWLINE){
+        parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
+        if (p->currentToken.type == TOK_KW_IF){
+            parseGuards(p);
+        }
+    }
+}
+
+void parseForBody(Parser* p){
+    if (p->currentToken.type == TOK_INDENT){
+        parserConsume(p, TOK_INDENT, NL_FORBIDDEN);
+        parseStatementList(p);
+        parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
+        parserConsume(p, TOK_DEDENT, NL_OPTIONAL);
+    } else {
+        parseStatement(p);
+    }
+}
 
 void parseReturnStatement(Parser* p){
     parserConsume(p, TOK_KW_RETURN, NL_FORBIDDEN);
@@ -308,9 +431,9 @@ void parseVariable(Parser* p){
         fprintf(stderr, "Error, expected identifier name\n");
         exit(2);
     }
-    char* varName = p->currentToken.value.str;
+    char* varName = strdup(p->currentToken.value.str);
     if (tableSearch(globalTable, varName) != NULL){
-        fprintf(stderr, "Error, variable %s already defined\n", varName);
+        fprintf(stderr, "Error, variable '%s' already defined\n", varName);
         exit(3);
     }
     //TODO toto este asi nebude cele
@@ -329,13 +452,13 @@ void parseVariable(Parser* p){
 void parseVarTail(Parser* p){
     if (p->currentToken.type == TOK_COLON){
         //TODO tento typ porovnat s tym za = ci su rovnake
-        parseOptValueType(p);
+        parseValueType(p);
     }
     parserConsume(p, TOK_ASSIGN, NL_FORBIDDEN);
     parseVarValue(p);
 }
 
-void parseOptValueType(Parser* p){
+void parseValueType(Parser* p){
     parserConsume(p, TOK_COLON, NL_FORBIDDEN);
     parseType(p);
 }
@@ -377,6 +500,48 @@ void parseIfControlExt(Parser* p){
     parseExpBlock(p);
     parserConsume(p, TOK_KW_ELSE, NL_OPTIONAL);
     parseExpBlock(p);
+}
+
+void parseId(Parser* p){
+    parserConsume(p, TOK_ID, NL_FORBIDDEN);
+    parseIdTail(p);
+}
+
+void parseIdTail(Parser* p){
+    if (p->currentToken.type == TOK_L_PARENTHESES){
+        parserConsume(p, TOK_L_PARENTHESES, NL_OPTIONAL);
+        isNewline(p);
+        parseArguments(p);
+        isNewline(p);
+        parserConsume(p, TOK_R_PARENTHESES, NL_REQUIRED);
+    } else if (p->nextToken.type == TOK_ASSIGN){
+        parserConsume(p, TOK_ASSIGN, NL_FORBIDDEN);
+        parseExpression(p, NL_REQUIRED);
+    } else {
+        return;
+    }
+}
+
+void parseArguments(Parser* p){
+    if (p->currentToken.type != TOK_R_PARENTHESES){
+        parseExpression(p, NL_OPTIONAL);
+        if (p->currentToken.type == TOK_NEWLINE){
+            parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
+        }
+        if (p->currentToken.type == TOK_COMMA){
+            parseNextArgument(p);
+        }
+    }
+}
+
+void parseNextArgument(Parser* p){
+    parserConsume(p, TOK_COMMA, NL_OPTIONAL);
+    isNewline(p);
+    parseExpression(p, NL_OPTIONAL);
+    isNewline(p);
+    if (p->currentToken.type == TOK_COMMA){
+        parseNextArgument(p);
+    }
 }
 
 //TODO vratit typ
@@ -462,56 +627,6 @@ void parseExpression(Parser* p, nlRule rule){
     }
     stackDtor(stack);
 }
-
-/*
-void parseExpression(Parser* p, nlRule rule){
- // TODO urobit zmena op na unarny ked treba
- // TODO semanticka kontrola
-    Stack* stack = stackCtor();
-    StackItem dollar;
-    dollar.tokenType = TOK_START;
-    dollar.type = terminal;
-    push(stack, dollar);
-    int parenCount = 0;
-    while (true){
-        tokenType curr = p->currentToken.type;
-        if (curr == TOK_NEWLINE && parenCount > 0){
-            parserAdvance(p, NL_OPTIONAL);
-            continue;
-        }
-
-        if (curr == TOK_L_PARENTHESES) parenCount++;
-        if (curr == TOK_R_PARENTHESES) parenCount--;
-        StackItem* topTerminal = getTopTerminal(stack);
-        int col = getPrecedenceIndex(curr);
-        int row = getPrecedenceIndex(topTerminal->tokenType);
-        if (row == indEnd && col == indEnd) break;
-        char action = precedenceTable[row][col];
-
-        if (action == '<'){
-            insertShift(stack);
-            StackItem item = {terminal, curr};
-            if (curr == TOK_KW_IF){
-                parseIf(p);
-                push(stack, item);
-            } else {
-                push(stack, item);
-                parserAdvance(p, NL_OPTIONAL);
-            }
-        } else if (action == '>'){
-            reduceRule(stack);
-        } else if (action == '='){
-            StackItem item = {terminal, curr};
-            push(stack, item);
-            parserAdvance(p, NL_OPTIONAL);
-        } else {
-            fprintf(stderr, "error\n");
-            exit(2);
-        }
-    }
-    stackDtor(stack);
-}
-*/
 
 int getPrecedenceIndex(tokenType type){
     switch (type){

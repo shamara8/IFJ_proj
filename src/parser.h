@@ -57,7 +57,7 @@ void parserFree(Parser *p);
  * @param p Parser to be used
  * @param rule Newline rule to be used
  */
-void parseProgram(Parser* p, nlRule rule);
+void parseProgram(Parser* p);
 
 /**
  * @brief Parse function for the optional semicolon
@@ -83,7 +83,7 @@ void parseGlobalElementList(Parser* p);
  * @param p Parser to be used
  * @param rule Newline rule to be used
  */
-void parseMain(Parser* p, nlRule rule);
+void parseMain(Parser* p);
 
 /**
  * @brief Parse function for the functions of the parsed program
