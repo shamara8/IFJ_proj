@@ -33,6 +33,7 @@ void parserInit(Parser *p, Scanner *s, nlRule rule)
 }
 
 // Destructs current token, gets next to current
+//TODO check na newline
 void parserAdvance(Parser *p, nlRule rule) 
 {
     if (p->currentToken.type == TOK_EOF)
@@ -90,26 +91,6 @@ void parseValue(Parser *p, nlRule rule)
             
         default:
             fprintf(stderr, "Syntax err on line %d: Expected value or identifier.\n", 
-                    p->currentToken.pos.line);
-            exit(2);
-    }
-}
-
-// Parser for data type
-void parseType(Parser *p, nlRule rule)
-{
-    switch (p->currentToken.type) 
-    {
-        case TOK_KW_INT:
-        case TOK_KW_DOUBLE:
-        case TOK_KW_STRING:
-        case TOK_KW_BOOL:
-        case TOK_KW_UNIT:
-            parserAdvance(p, rule);
-            break;
-            
-        default:
-            fprintf(stderr, "Syntax err on line %d: Expected data type (Int, Double, String, Boolean, Unit).\n", 
                     p->currentToken.pos.line);
             exit(2);
     }
@@ -233,8 +214,10 @@ void parseIf(Parser* p){
 }
 
 void parseElse(Parser* p){
-    parserConsume(p, TOK_KW_ELSE, NL_OPTIONAL);
-    parseElseBody(p);
+    if (p->currentToken.type == TOK_KW_ELSE){
+        parserConsume(p, TOK_KW_ELSE, NL_OPTIONAL);
+        parseElseBody(p);
+    }
 }
 
 void parseElseBody(Parser* p){
@@ -288,31 +271,90 @@ void parseReturnValue(Parser* p){
     }
 }
 
-//TODO 
-// void parseVariable(Parser* p){
-//     bool isMutable;
-//     if (p->currentToken.type == TOK_KW_VAR){
-//         isMutable = true;
-//         parserConsume(p, TOK_KW_VAR, NL_FORBIDDEN);
-//     } else if (p->currentToken.type == TOK_KW_VAL){
-//         isMutable = false;
-//         parserConsume(p, TOK_KW_VAL, NL_FORBIDDEN);
-//     } else {
-//         fprintf(stderr, "Error, expected var or val\n");
-//         exit(2);
-//     }
-//     char* varName = p->currentToken.value.str;
-//     if (tableSearch(globalTable, varName) != NULL){
-//         fprintf(stderr, "Error, variable %s already defined\n", varName);
-//         exit(3);
-//     }
-//     SymbolData data;
-//     data.varData.isMutable = isMutable;
-//     data.symbolType = symbolVar;
-//     data.dataType = p->currentToken.value.
-// }
+void parseVariable(Parser* p){
+    bool isMutable;
+    if (p->currentToken.type == TOK_KW_VAR){
+        isMutable = true;
+        parserConsume(p, TOK_KW_VAR, NL_FORBIDDEN);
+    } else if (p->currentToken.type == TOK_KW_VAL){
+        isMutable = false;
+        parserConsume(p, TOK_KW_VAL, NL_FORBIDDEN);
+    } else {
+        fprintf(stderr, "Error, expected var or val\n");
+        exit(2);
+    }
+    if (p->currentToken.type != TOK_ID){
+        fprintf(stderr, "Error, expected identifier name\n");
+        exit(2);
+    }
+    char* varName = p->currentToken.value.str;
+    if (tableSearch(globalTable, varName) != NULL){
+        fprintf(stderr, "Error, variable %s already defined\n", varName);
+        exit(3);
+    }
+    //TODO toto este asi nebude cele
+    SymbolData* data;
+    data->varData.isMutable = isMutable;
+    tableInsert(globalTable, varName, data);
+    parserConsume(p, TOK_ID, NL_FORBIDDEN);
+    parseVarTail(p);
+    free(varName);
+}
 
+void parseVarTail(Parser* p){
+    if (p->currentToken.type == TOK_COLON){
+        //TODO tento typ porovnat s tym za = ci su rovnake
+        parseOptValueType(p);
+    }
+    parserConsume(p, TOK_ASSIGN, NL_FORBIDDEN);
+    parseVarValue(p);
+}
 
+void parseOptValueType(Parser* p){
+    parserConsume(p, TOK_COLON, NL_FORBIDDEN);
+    parseType(p);
+}
+
+//TODO spravit potom return type pre semantiku
+void parseType(Parser *p)
+{
+    switch (p->currentToken.type) 
+    {
+        case TOK_KW_INT:
+        case TOK_KW_DOUBLE:
+        case TOK_KW_STRING:
+        case TOK_KW_BOOL:
+        case TOK_KW_UNIT:
+            parserAdvance(p, NL_FORBIDDEN);
+            break;
+            
+        default:
+            fprintf(stderr, "Syntax err on line %d: Expected data type (Int, Double, String, Boolean, Unit).\n", 
+                    p->currentToken.pos.line);
+            exit(2);
+    }
+}
+
+//TODO to iste tu ten typ
+void parseVarValue(Parser* p){
+    if (p->currentToken.type == TOK_KW_IF){
+        parseIfControlExt(p);
+    } else {
+        parseExpression(p, NL_REQUIRED);
+    }
+}
+
+//TODO vratit typ
+void parseIfControlExt(Parser* p){
+    parserConsume(p, TOK_KW_IF, NL_FORBIDDEN);
+    parseExpression(p, NL_FORBIDDEN);
+    parserConsume(p, TOK_KW_THEN, NL_OPTIONAL);
+    parseExpBlock(p);
+    parserConsume(p, TOK_KW_ELSE, NL_OPTIONAL);
+    parseExpBlock(p);
+}
+
+//TODO vratit typ
 void parseExpression(Parser* p, nlRule rule){
     (void)rule;   // TODO: rule zatial nic nerobi
     Stack* stack = stackCtor();
@@ -402,7 +444,6 @@ void parseExpression(Parser* p, nlRule rule){
  // TODO semanticka kontrola
     Stack* stack = stackCtor();
     StackItem dollar;
-    // dollar.node = NULL;
     dollar.tokenType = TOK_START;
     dollar.type = terminal;
     push(stack, dollar);
@@ -416,12 +457,7 @@ void parseExpression(Parser* p, nlRule rule){
 
         if (curr == TOK_L_PARENTHESES) parenCount++;
         if (curr == TOK_R_PARENTHESES) parenCount--;
-        // if (curr == TOK_KW_IF){
-        //     parseIf(p);
-        //     curr = TOK_ID;
-        // }
         StackItem* topTerminal = getTopTerminal(stack);
-        // if ((curr == TOK_EOF || curr == TOK_NEWLINE) && topTerminal->tokenType == TOK_START) break;
         int col = getPrecedenceIndex(curr);
         int row = getPrecedenceIndex(topTerminal->tokenType);
         if (row == indEnd && col == indEnd) break;
