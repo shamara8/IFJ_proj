@@ -238,7 +238,7 @@ void parseFunctionBody(Parser* p){
     if (p->currentToken.type == TOK_NEWLINE){
         parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
         parserConsume(p, TOK_INDENT, NL_OPTIONAL);
-        parseStarementList(p);
+        parseStatementList(p);
         parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
         parserConsume(p, TOK_DEDENT, NL_OPTIONAL);
     } else {
@@ -333,7 +333,7 @@ void parseWhile(Parser* p){
 
 void parseWhileBody(Parser* p){
     if (p->currentToken.type == TOK_INDENT){
-        parseStarementList(p);
+        parseStatementList(p);
         parserConsume(p, TOK_DEDENT, NL_REQUIRED);
     } else {
         parseStatement(p);
@@ -777,6 +777,6 @@ int main(int argc, char** argv){
     globalTable = tableInit(100);
     currentTable = globalTable; // Na začiatku sme v globálnom scope
 
-    TableDtor(globalTable);
+    tableDtor(globalTable);
     return 0;
 }

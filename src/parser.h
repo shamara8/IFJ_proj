@@ -140,7 +140,7 @@ void parseParamNext(Parser* p);
  * 
  * @param p Parser to be used
  */
-void parseStarementList(Parser* p);
+void parseStatementList(Parser* p);
 
 /**
  * @brief Parsing function for the individual statements
