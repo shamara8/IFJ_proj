@@ -118,6 +118,7 @@ void parseValue(Parser *p, nlRule rule)
 }
 
 void parseProgram(Parser* p){
+    // the program has to start with 'import "ifj26.*"'
     parserConsume(p, TOK_KW_IMPORT, NL_FORBIDDEN);
     parserConsume(p, TOK_KW_IFJ26, NL_REQUIRED);
     parseGlobalElementList(p);
@@ -139,9 +140,11 @@ void parseOptSemicolon(Parser* p){
 }
 
 void parseGlobalElementList(Parser* p){
+    // can be either a function
     if (p->currentToken.type == TOK_KW_DEF){
         parseFunction(p, NL_REQUIRED);
         parseGlobalElementList(p);
+        // or a main function
     } else if (p->currentToken.type == TOK_KW_MAIN){
         parseMain(p);
         parseGlobalElementList(p);
@@ -193,6 +196,7 @@ void parseFunction(Parser* p, nlRule rule){
     parserConsume(p, TOK_KW_DEF, NL_FORBIDDEN);
     parserConsume(p, TOK_ID, NL_FORBIDDEN);
     parserConsume(p, TOK_L_PARENTHESES, NL_OPTIONAL);
+    // the function can have no parameters
     if (p->currentToken.type != TOK_R_PARENTHESES){
         parseParamList(p);
     }
@@ -211,6 +215,7 @@ void parseFunctionReturnType(Parser* p){
 void parseParamList(Parser* p){
     parserConsume(p, TOK_ID, NL_OPTIONAL);
     parseValueType(p);
+    isNewline(p);
     if (p->currentToken.type == TOK_COMMA){
         parseParamNext(p);
     }
@@ -218,7 +223,9 @@ void parseParamList(Parser* p){
 
 void parseParamNext(Parser* p){
     parserConsume(p, TOK_COMMA, NL_OPTIONAL);
+    isNewline(p);
     parserConsume(p, TOK_ID, NL_OPTIONAL);
+    isNewline(p);
     parseValueType(p);
     if (p->currentToken.type == TOK_COMMA){
         parseParamNext(p);
@@ -227,6 +234,7 @@ void parseParamNext(Parser* p){
 
 // TODO pozriet vsade kde mi ide TOK_DEDENT tak pred nim by mal prist new line
 void parseFunctionBody(Parser* p){
+    //functions can be multiline
     if (p->currentToken.type == TOK_NEWLINE){
         parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
         parserConsume(p, TOK_INDENT, NL_OPTIONAL);
@@ -234,17 +242,20 @@ void parseFunctionBody(Parser* p){
         parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
         parserConsume(p, TOK_DEDENT, NL_OPTIONAL);
     } else {
+        // or single line (def foo(x:int) = x + 5)
         parseStatement(p);
     }
 }
 
 void parseStatementList(Parser* p){
+    // while not at the end of the file
     while (p->currentToken.type != TOK_DEDENT && p->currentToken.type != TOK_EOF){
         parseStatement(p);
     }
 }
 
 void parseStatement(Parser* p){
+    // calling the relevant functions based on the current token
     switch(p->currentToken.type){
         case TOK_KW_IF:
             parseIf(p);
@@ -269,6 +280,7 @@ void parseStatement(Parser* p){
                 parseExpression(p, NL_OPTIONAL);
                 break;
             }
+        // if none of the above it's probably just an expression that will probably end in an error
         default:
         parseExpression(p, NL_OPTIONAL);
         break;
@@ -291,18 +303,22 @@ void parseElse(Parser* p){
 }
 
 void parseElseBody(Parser* p){
+    // else if 
     if (p->currentToken.type == TOK_KW_IF){
         parseIf(p);
+    // only else
     } else {
         parseExpBlock(p);
     }
 }
 
 void parseExpBlock(Parser* p){
+    // the expression block contains multiple statements or is on a new line
     if (p->currentToken.type == TOK_INDENT){
         parserConsume(p, TOK_INDENT, NL_FORBIDDEN);
         parseStatementList(p);
         parserConsume(p, TOK_DEDENT, NL_REQUIRED);
+    // the expression block is just one line
     } else {
         parseExpression(p, NL_OPTIONAL);
     }
@@ -332,6 +348,7 @@ void parseFor(Parser* p){
 }
 
 void parseForControl(Parser* p){
+    // the condition can start on a new line that has to be indented
     if (p->currentToken.type == TOK_NEWLINE){
         parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
     }
@@ -339,6 +356,7 @@ void parseForControl(Parser* p){
         parserConsume(p, TOK_INDENT, NL_OPTIONAL);
     }
     parseGenerator(p);
+    // guards should be on a new line
     if (p->currentToken.type == TOK_NEWLINE){
         parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
         if (p->currentToken.type == TOK_KW_IF){
@@ -359,11 +377,13 @@ void parseGenerator(Parser* p){
 }
 
 void parseRangeOp(Parser* p){
+    // the range operator is 'to'
     if (p->currentToken.type == TOK_KW_TO){
         parserConsume(p, TOK_KW_TO, NL_FORBIDDEN);
         parseExpression(p, NL_OPTIONAL);
         if (p->currentToken.type == TOK_KW_BY)
             parseOptBy(p);
+    // the range operator is 'until'
     } else if (p->currentToken.type == TOK_KW_UNTIL){
         parserConsume(p, TOK_KW_UNTIL, NL_FORBIDDEN);
         parseExpression(p, NL_OPTIONAL);
@@ -392,11 +412,13 @@ void parseGuards(Parser* p){
 }
 
 void parseForBody(Parser* p){
+    // either it's a multiple line for loop
     if (p->currentToken.type == TOK_INDENT){
         parserConsume(p, TOK_INDENT, NL_FORBIDDEN);
         parseStatementList(p);
         parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
         parserConsume(p, TOK_DEDENT, NL_OPTIONAL);
+    // or a one line for loop
     } else {
         parseStatement(p);
     }
@@ -417,9 +439,11 @@ void parseReturnValue(Parser* p){
 
 void parseVariable(Parser* p){
     bool isMutable;
+    // variable can be assigned a diffferent value
     if (p->currentToken.type == TOK_KW_VAR){
         isMutable = true;
         parserConsume(p, TOK_KW_VAR, NL_FORBIDDEN);
+        // value can't be assigned a different value
     } else if (p->currentToken.type == TOK_KW_VAL){
         isMutable = false;
         parserConsume(p, TOK_KW_VAL, NL_FORBIDDEN);
@@ -508,15 +532,18 @@ void parseId(Parser* p){
 }
 
 void parseIdTail(Parser* p){
+    // it's either a function call
     if (p->currentToken.type == TOK_L_PARENTHESES){
         parserConsume(p, TOK_L_PARENTHESES, NL_OPTIONAL);
         isNewline(p);
         parseArguments(p);
         isNewline(p);
         parserConsume(p, TOK_R_PARENTHESES, NL_REQUIRED);
+        // or a variable
     } else if (p->nextToken.type == TOK_ASSIGN){
         parserConsume(p, TOK_ASSIGN, NL_FORBIDDEN);
         parseExpression(p, NL_REQUIRED);
+        // or it's just 'x' used in else for example
     } else {
         return;
     }
@@ -525,9 +552,8 @@ void parseIdTail(Parser* p){
 void parseArguments(Parser* p){
     if (p->currentToken.type != TOK_R_PARENTHESES){
         parseExpression(p, NL_OPTIONAL);
-        if (p->currentToken.type == TOK_NEWLINE){
-            parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
-        }
+        isNewline(p);
+        // if it has more than one input parameter
         if (p->currentToken.type == TOK_COMMA){
             parseNextArgument(p);
         }
@@ -690,7 +716,6 @@ void reduceRule(Stack* stack){
         item.tokenType == TOK_DOUBLE || item.tokenType == TOK_STRING ||
         item.tokenType == TOK_KW_TRUE || item.tokenType == TOK_KW_FALSE){
             StackItem E;
-            // E.node = NULL;
             E.tokenType = TOK_E;
             E.type = nonTerminal;
             push(stack, E);
@@ -705,7 +730,6 @@ void reduceRule(Stack* stack){
             (op.tokenType == TOK_UNARY_MINUS && item.type == nonTerminal)){
                 StackItem E;
                 E.type = nonTerminal;
-                // E.node = NULL;
                 E.tokenType = TOK_E;
                 push(stack, E);
                 return;
@@ -722,7 +746,6 @@ void reduceRule(Stack* stack){
             item2.type == nonTerminal && 
             item1.tokenType == TOK_R_PARENTHESES){
                 StackItem E;
-                // E.node = NULL;
                 E.tokenType = TOK_E;
                 E.type = nonTerminal;
                 push(stack, E);
@@ -730,14 +753,12 @@ void reduceRule(Stack* stack){
                 item2.tokenType == TOK_DOT && 
                 item3.tokenType == TOK_ID){
                     StackItem E;
-                    // E.node = NULL;
                     E.tokenType = TOK_E;
                     E.type = nonTerminal;
                     push(stack, E);
         } else if (item1.type == nonTerminal && isOperator(item2.tokenType) && 
                 item3.type == nonTerminal) {
                     StackItem E;
-                    // E.node = NULL;
                     E.tokenType = TOK_E;
                     E.type = nonTerminal;
                     push(stack, E);
