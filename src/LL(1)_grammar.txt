@@ -43,9 +43,9 @@
 <for> -> TOK_KW_FOR <forControl> TOK_KW_DO <forBody>
     <forControl> -> TOK_INDENT <generator> <guards> TOK_DEDENT
     <forControl> -> <generator> <guards>
-        <generator> -> TOK_ID "<-"(token) <expression> <rangeOp>
-            <rangeOp> -> "to"(token) <expression> <optBy> | "until"(token) <expression>
-            <optBy> -> "by"(token) <expression> | eps
+        <generator> -> TOK_ID TOK_FOR_ASSIGN <expression> <rangeOp>
+            <rangeOp> -> TOK_KW_TO <expression> <optBy> | TOK_KW_UNTIL <expression>
+            <optBy> -> TOK_KW_BY <expression> | eps
         <guards> -> TOK_KW_IF <expression> <guards> | eps
     <forBody> -> TOK_INDENT <statementList> TOK_DEDENT
     <forBody> -> <statement>

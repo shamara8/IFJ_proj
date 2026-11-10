@@ -1,5 +1,4 @@
 #include <stdbool.h>
-
 /**
  * @brief Enum used to define the state of the scanner
  */
@@ -43,6 +42,7 @@ typedef enum scannerState {
 typedef enum tokenType {
     TOK_EOF,    /**< End of file */
     TOK_ERR,    /**< Error token */
+    TOK_IGNORE, /**< Dummy token for parser */
 
     // keyword definitions
     TOK_KW_DEF, TOK_KW_DO, TOK_KW_DOUBLE, TOK_KW_ELSE, 
