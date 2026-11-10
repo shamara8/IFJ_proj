@@ -1,7 +1,4 @@
-#include "temp.h"
-
 #include <stdbool.h>
-
 /**
  * @brief Enum used to define the state of the scanner
  */

@@ -45,8 +45,6 @@ Scanner* scannerCtor(char* in){
     scanner->commentNewline        = false;
     scanner->doubleLength          = -1;
 
-    //#TODO
-
     return scanner;
 }
 
