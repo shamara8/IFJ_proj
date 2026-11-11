@@ -3,6 +3,7 @@
 #include "scanner.h"
 #include "symtable.h"
 #include "stack.h" 
+#include "ast.h"
 
 /**
  * @brief Struct for the parser
@@ -62,8 +63,9 @@ void parserFree(Parser *p);
  * 
  * @param p Parser to be used
  * @param rule Newline rule to be used
+ * @return Returns a program root node
  */
-void parseProgram(Parser* p);
+ASTNode* parseProgram(Parser* p);
 
 /**
  * @brief Parse function for the optional semicolon
@@ -83,8 +85,9 @@ void isNewline(Parser* p);
  * @brief Parse function for the global elem list (functions/main function)
  * 
  * @param p Parser to be used
+ * @param programNode Node of the main program
  */
-void parseGlobalElementList(Parser* p);
+void parseGlobalElementList(Parser* p, ASTNode* programNode);
 
 /** ****************
  * Function parsing
@@ -95,44 +98,50 @@ void parseGlobalElementList(Parser* p);
  * 
  * @param p Parser to be used
  * @param rule Newline rule to be used
+ * @return Returns a main function node
  */
-void parseMain(Parser* p);
+ASTNode* parseMain(Parser* p);
 
 /**
  * @brief Parse function for the functions of the parsed program
  * 
  * @param p Parser to be used
  * @param rule Newline rule to be used
+ * @return Returns a function node
  */
-void parseFunction(Parser* p, nlRule rule);
+ASTNode* parseFunction(Parser* p, nlRule rule);
 
 /**
  * @brief Function for parsing the body of a function
  * 
  * @param p Parser to be used
+ * @return Returns a function body node
  */
-void parseFunctionBody(Parser* p);
+ASTNode* parseFunctionBody(Parser* p);
 
 /**
  * @brief Parsing for the retun type of a function
  * 
  * @param p Parser to be used
+ * @return Returns the return type of the function
  */
-void parseFunctionReturnType(Parser* p);
+dataType parseFunctionReturnType(Parser* p);
 
 /**
  * @brief Parsing for the function parameters
  * 
  * @param p Parser to be used
+ * @param funcNode Node of the function
  */
-void parseParamList(Parser* p);
+void parseParamList(Parser* p, ASTNode* funcNode);
 
 /**
  * @brief Parsing for the next function parameter if it exists
  * 
  * @param p Parser to be used
+ * @param funcNode Node of the function
  */
-void parseParamNext(Parser* p);
+void parseParamNext(Parser* p, ASTNode* funcNode);
 
 /** *****************
  * Statements
@@ -142,96 +151,122 @@ void parseParamNext(Parser* p);
  * @brief Parsing function for multiple statements
  * 
  * @param p Parser to be used
+ * @return Returns a statement list node
  */
-void parseStatementList(Parser* p);
+ASTNode* parseStatementList(Parser* p);
 
 /**
  * @brief Parsing function for the individual statements
  * 
  * @param p Parser to be used
+ * @return Returns a statement node
  */
-void parseStatement(Parser* p);
+ASTNode* parseStatement(Parser* p);
 
+/** ****************
+ * While loops
+ **************** */
 /**
  * @brief Parsing for while loops
  * 
  * @param p Parser to be used
+ * @return Returns a while loop node
  */
-void parseWhile(Parser* p);
+ASTNode* parseWhile(Parser* p);
 
 /**
  * @brief Parsing for the body of a while loop
  * 
  * @param p Parser to be used
+ * @return Returns a while loop body node
  */
-void parseWhileBody(Parser* p);
+ASTNode* parseWhileBody(Parser* p);
+
+/** ***********
+ * For loops
+ *********** */
 
 /**
  * @brief Parsing for for loops
  * 
  * @param p Parser to be used
+ * @return Returns a for loop node
  */
-void parseFor(Parser* p);
+ASTNode* parseFor(Parser* p);
 
 /**
  * @brief Parsing for the different for loop condition types
  * 
  * @param p Parser to be used
+ * @param n Node of the for loop
+ * @return Returns a for loop control node
  */
-void parseForControl(Parser* p);
+ASTNode* parseForControl(Parser* p, ASTNode* n);
 
 /**
  * @brief Parsing for the specific for loop condition
  * 
  * @param p Parser to be used
+ * @param n Node of the for loop
  */
-void parseGenerator(Parser* p);
+void parseGenerator(Parser* p, ASTNode* n);
 
 /**
  * @brief Parsing for the range operator (to / until)
  * 
  * @param p Parser to be used
+ * @param n Node of the for loop
  */
-void parseRangeOp(Parser* p);
+void parseRangeOp(Parser* p, ASTNode* n);
 
 /**
  * @brief Parsing fo the optional by condition
  * 
  * @param p Parser to be used
+ * @param n Node of the for loop
+ * @return Returns an optional by node
  */
-void parseOptBy(Parser* p);
+ASTNode* parseOptBy(Parser* p, ASTNode* n);
 
 /**
  * @brief Parsing for the for loop guards
  * 
  * @param p Parser to be used 
+ * @param n Node of the for loop
  * 
  * Guards are separate if statements that further limit the condition
  */
-void parseGuards(Parser* p);
+void parseGuards(Parser* p, ASTNode* n);
 
 /**
  * @brief Parsing for the for loop body
  * 
  * @param p Parser to be used
+ * @return Returns a for loop body node
  */
-void parseForBody(Parser* p);
+ASTNode* parseForBody(Parser* p);
+
+/** ********
+ * Returns
+ ******** */
 
 /**
  * @brief Parsing for the return statement
  * 
  * @param p Parser to be used
+ * @return Returns a return statement node
  */
-void parseReturnStatement(Parser* p);
+ASTNode* parseReturnStatement(Parser* p);
 
 /**
  * @brief Parsing for the return value of a function
  * 
- * @param p Parser to be used 
+ * @param p Parser to be used
+ * @return Returns a return value node
  * 
  * Either return value is used, if no return the last line / statement of a function is the return value
  */
-void parseReturnValue(Parser* p);
+ASTNode* parseReturnValue(Parser* p);
 
 /** *****************
  * If parsing
@@ -241,29 +276,33 @@ void parseReturnValue(Parser* p);
  * @brief Parsing function for if statements
  * 
  * @param p Parser to be used
+ * @return Returns an if statement node
  */
-void parseIf(Parser* p);
+ASTNode* parseIf(Parser* p);
 
 /**
  * @brief Parsing function for else statements
  * 
  * @param p Parser to be used
+ * @return Returns an else statement node
  */
-void parseElse(Parser* p);
+ASTNode* parseElse(Parser* p);
 
 /**
  * @brief Parsing function for the body of an else statement
  * 
  * @param p Parser to be used
+ * @return Returns an else body node
  */
-void parseElseBody(Parser* p);
+ASTNode* parseElseBody(Parser* p);
 
 /**
  * @brief Parsing function for expression blocks (in else etc.)
  * 
  * @param p Parser to be used
+ * @return Returns an expression block node
  */
-void parseExpBlock(Parser* p);
+ASTNode* parseExpBlock(Parser* p);
 
 /** ****************
  * Variable parsing
@@ -273,81 +312,98 @@ void parseExpBlock(Parser* p);
  * @brief Parsing for the variables
  * 
  * @param p Parser to be used
+ * @return Returns a variable node
  */
-void parseVariable(Parser* p);
+ASTNode* parseVariable(Parser* p);
 
 /**
  * @brief Parsing for the variable tail
  * 
  * @param p Parser to be used
+ * @param block Node of the block
  * 
  * The variable can be assigned a type or a value right away
  */
-void parseVarTail(Parser* p);
+void parseVarTail(Parser* p, ASTNode* block);
 
 /**
  * @brief Parsing for the value type if type is present
  * 
  * @param p Parser to be used
+ * @return Returns a data type
  * 
  * The value type is optional except when defining functions
  */
-void parseValueType(Parser* p);
+dataType parseValueType(Parser* p);
 
 /**
  * @brief Parsing for the different value types
  * 
  * @param p Parser to be used
+ * @return Returns a data type
  * 
  * The value types: Int, Double, String, Boolean, Unit
  */
-void parseType(Parser* p);
+dataType parseType(Parser* p);
 
 /**
  * @brief Parsing for the variable value
  * 
  * @param p Parser to be used
+ * @return Returns a data type
  * 
  * The variable value can either be set as an expression or as an if statement
  */
-void parseVarValue(Parser* p);
+dataType parseVarValue(Parser* p);
 
 /**
  * @brief Parsing for the if statement as a variable value
  * 
  * @param p Parser to be used
+ * @return Returns an if statement node
  */
-void parseIfControlExt(Parser* p);
+ASTNode* parseIfControlExt(Parser* p);
+
+/** ***********
+ * ID parsing
+ *********** */
 
 /**
  * @brief Parsing for the identificators
  * 
  * @param p Parser to be used
+ * @return Returns an id node
  */
-void parseId(Parser* p);
+ASTNode* parseId(Parser* p);
 
 /**
  * @brief Parsing for the identificator tail
  * 
  * @param p Parser to be used
+ * @param name Name of the id
+ * @param line Line of the id
+ * @param col Column of the id
+ * @return Returns an id tail node
  * 
  * The id can either be a function or a variable
  */
-void parseIdTail(Parser* p);
+ASTNode* parseIdTail(Parser* p, char* name, int line, int col);
 
 /**
  * @brief Parsing for the arguments of a called function
  * 
  * @param p Parser to be used
+ * @param callNode Node of the called function
  */
-void parseArguments(Parser* p);
+void parseArguments(Parser* p, ASTNode* callNode);
 
 /**
  * @brief Parsing for the next argument of a called function if needed
  * 
  * @param p Parser to be used
+ * @param callNode Node of the called function
  */
-void parseNextArgument(Parser* p);
+void parseNextArgument(Parser* p, ASTNode* callNode);
 
 /** ********************
  * Precedence analysis
@@ -403,7 +459,8 @@ int getPrecedenceIndex(tokenType type);
  * 
  * @param p Parser to be used
  * @param rule Newline rule to be applied
+ * @return Returns an expression node
  */
-void parseExpression(Parser* p, nlRule rule);
+ASTNode* parseExpression(Parser* p, nlRule rule);
 
 #endif // PARSER_H

@@ -54,7 +54,6 @@ void parserInit(Parser *p, Scanner *s, nlRule rule)
     p->hasProlog = false;
     p->hasMainFunc = false;
 }
-//TODO zmenit get next kde to treba
 
 void prologCheck(Parser* p){
     while (p->currentToken.type == TOK_NEWLINE){
@@ -125,14 +124,15 @@ void parseValue(Parser *p, nlRule rule)
     }
 }
 
-void parseProgram(Parser* p){
+ASTNode* parseProgram(Parser* p){
+    ASTNode* programNode = nodeNew(nodeProgram, p->currentToken.pos.line, p->currentToken.pos.col);
     // the program has to start with 'import "ifj26.*"'
     prologCheck(p);
-    parseGlobalElementList(p);
+    parseGlobalElementList(p, programNode);
     parserConsume(p, TOK_EOF, NL_FORBIDDEN);
+    return programNode;
 }
 
-// TODO prepisat new line if na tuto funkciu
 void isNewline(Parser* p){
     if (p->currentToken.type == TOK_NEWLINE){
         parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
@@ -146,19 +146,19 @@ void parseOptSemicolon(Parser* p){
     }
 }
 
-void parseGlobalElementList(Parser* p){
+void parseGlobalElementList(Parser* p, ASTNode* programNode){
     // skip newlines between the prolog and the functions / between functions
     while (p->currentToken.type == TOK_NEWLINE){
         parserAdvance(p, NL_OPTIONAL);
     }
     // can be either a function
     if (p->currentToken.type == TOK_KW_DEF){
-        parseFunction(p, NL_REQUIRED);
-        parseGlobalElementList(p);
+        ListAdd(&programNode->data.program.funcs ,parseFunction(p, NL_REQUIRED));
+        parseGlobalElementList(p, programNode);
         // or a main function
     } else if (p->currentToken.type == TOK_KW_MAIN){
-        parseMain(p);
-        parseGlobalElementList(p);
+        ListAdd(&programNode->data.program.funcs ,parseMain(p));
+        parseGlobalElementList(p, programNode);
     } else if (p->currentToken.type == TOK_EOF){
         return;
     } else {
@@ -168,215 +168,221 @@ void parseGlobalElementList(Parser* p){
     }
 }
 
-void parseMain(Parser* p){
+ASTNode* parseMain(Parser* p){
+    ASTNode* mainFunc = nodeNew(nodeFunction, p->currentToken.pos.line, p->currentToken.pos.col);
+    mainFunc->data.func.isMain = true;
     parserConsume(p, TOK_KW_MAIN, NL_OPTIONAL);
     isNewline(p);
     parserConsume(p, TOK_KW_DEF, NL_FORBIDDEN);
     /*
     * treba free keby nieco zle to potom do jednej funckie
     */
-    char* mainFuncId = strdup(p->currentToken.value.str);
+    mainFunc->data.func.name = strdup(p->currentToken.value.str);
     parserConsume(p, TOK_ID, NL_FORBIDDEN);
-    //check if the function isnt already defined
-    if (tableSearch(globalTable, mainFuncId) != NULL){
-        fprintf(stderr, "Error, function: %s already defined\n", mainFuncId);
-        exit(4);
-    }
-    //check if there isnt a main already
-    if (p->hasMainFunc == true){
-        fprintf(stderr, "Error, program can only have one main function'\n");
-        exit(4);
-    }
-    //allocating data for the main function
-    SymbolData* mainData = malloc(sizeof(SymbolData));
-        mainData->symbolType = symbolFunc;
-        mainData->dataType = typeUnit;
-        mainData->funcData.paramCount = 0;
-    tableInsert(globalTable, mainFuncId, mainData);
-    p->hasMainFunc = true;
-    free(mainFuncId);
     //parsing the rest of the function definition
     parserConsume(p, TOK_L_PARENTHESES, NL_OPTIONAL);
     parserConsume(p, TOK_R_PARENTHESES, NL_FORBIDDEN);
     parserConsume(p, TOK_COLON, NL_FORBIDDEN);
+    mainFunc->data.func.hasRetType = true;
+    mainFunc->data.func.retType = typeUnit;
     parserConsume(p, TOK_KW_UNIT, NL_FORBIDDEN);
     parserConsume(p, TOK_ASSIGN, NL_REQUIRED);
-    parseFunctionBody(p);
+    mainFunc->data.func.body = parseFunctionBody(p);
+    return mainFunc;
 }
 
-void parseFunction(Parser* p, nlRule rule){
+ASTNode* parseFunction(Parser* p, nlRule rule){
+    (void)rule;
+    ASTNode* funcNode = nodeNew(nodeFunction, p->currentToken.pos.line, p->currentToken.pos.col);
+    funcNode->data.func.isMain = false;
     parserConsume(p, TOK_KW_DEF, NL_FORBIDDEN);
+    funcNode->data.func.name = strdup(p->currentToken.value.str);
     parserConsume(p, TOK_ID, NL_FORBIDDEN);
     parserConsume(p, TOK_L_PARENTHESES, NL_OPTIONAL);
     // the function can have no parameters
     if (p->currentToken.type != TOK_R_PARENTHESES){
-        parseParamList(p);
+        parseParamList(p, funcNode);
     }
     parserConsume(p, TOK_R_PARENTHESES, NL_FORBIDDEN);
-    parseFunctionReturnType(p);
+    if (p->currentToken.type == TOK_COLON){
+        funcNode->data.func.hasRetType = true;
+        funcNode->data.func.retType = parseFunctionReturnType(p);
+    } else {
+        funcNode->data.func.hasRetType = false;
+    }
     parserConsume(p, TOK_ASSIGN, NL_OPTIONAL);
-    parseFunctionBody(p);
+    funcNode->data.func.body = parseFunctionBody(p);
+    return funcNode;
 }
 
-void parseFunctionReturnType(Parser* p){
+dataType parseFunctionReturnType(Parser* p){
     parserConsume(p, TOK_COLON, NL_FORBIDDEN);
-    parseType(p); // TODO ulozit hodnoru funkcie
+    return parseType(p);
 }
 
-//TODO preskocit indent v parametroch
-void parseParamList(Parser* p){
+void parseParamList(Parser* p, ASTNode* funcNode){
     isNewline(p);
+    ASTNode* param = nodeNew(nodeIdent, p->currentToken.pos.line, p->currentToken.pos.col);
+    param->data.ident.name = strdup(p->currentToken.value.str);
     parserConsume(p, TOK_ID, NL_OPTIONAL);
     isNewline(p);
-    parseValueType(p);
+    param->exprType = parseValueType(p);
+    ListAdd(&funcNode->data.func.params, param);
     isNewline(p);
     if (p->currentToken.type == TOK_COMMA){
-        parseParamNext(p);
+        parseParamNext(p, funcNode);
     }
 }
 
-void parseParamNext(Parser* p){
+void parseParamNext(Parser* p, ASTNode* funcNode){
     int commaLine = p->currentToken.pos.line;
     parserConsume(p, TOK_COMMA, NL_OPTIONAL);
     isNewline(p);
     if (p->currentToken.type == TOK_R_PARENTHESES && p->currentToken.pos.line > commaLine) return;
+    ASTNode* param = nodeNew(nodeIdent, p->currentToken.pos.line, p->currentToken.pos.col);
+    param->data.ident.name = strdup(p->currentToken.value.str);
     parserConsume(p, TOK_ID, NL_OPTIONAL);
     isNewline(p);
-    parseValueType(p);
+    param->exprType = parseValueType(p);
+    ListAdd(&funcNode->data.func.params, param);
     if (p->currentToken.type == TOK_COMMA){
-        parseParamNext(p);
+        parseParamNext(p, funcNode);
     }
 }
 
-// TODO pozriet vsade kde mi ide TOK_DEDENT tak pred nim by mal prist new line
-void parseFunctionBody(Parser* p){
+ASTNode* parseFunctionBody(Parser* p){
     //functions can be multiline
     if (p->currentToken.type == TOK_NEWLINE){
         parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
         parserConsume(p, TOK_INDENT, NL_OPTIONAL);
-        parseStatementList(p);
+        ASTNode* block = parseStatementList(p);
         // parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
         parserConsume(p, TOK_DEDENT, NL_OPTIONAL);
+        return block;
     } else {
         // or single line (def foo(x:int) = x + 5)
-        parseStatement(p);
+        return parseStatement(p);
     }
 }
 
-void parseStatementList(Parser* p){
+ASTNode* parseStatementList(Parser* p){
     // while not at the end of the file
+    ASTNode* block = nodeNew(nodeBlock, p->currentToken.pos.line, p->currentToken.pos.col);
     while (p->currentToken.type != TOK_DEDENT && p->currentToken.type != TOK_EOF){
         if (p->currentToken.type == TOK_NEWLINE || p->currentToken.type == TOK_SEMICOLON){
             parserAdvance(p, NL_OPTIONAL);
             continue;
         }
-        parseStatement(p);
+        ListAdd(&block->data.block.stmts, parseStatement(p));
+        // parseStatement(p);
     }
+    return block;
 }
 
-void parseStatement(Parser* p){
+ASTNode* parseStatement(Parser* p){
     if (p->currentToken.type == TOK_NEWLINE){
         parserAdvance(p, NL_OPTIONAL);
-        return;
+        return NULL;
     }
-    if (p->currentToken.type == TOK_EOF || p->currentToken.type == TOK_DEDENT) return;
+    if (p->currentToken.type == TOK_EOF || p->currentToken.type == TOK_DEDENT) return NULL;
     // calling the relevant functions based on the current token
     switch(p->currentToken.type){
         case TOK_KW_IF:
-            parseIf(p);
-            break;
+            return parseIf(p);
         case TOK_KW_WHILE:
-            parseWhile(p);
-            break;
+            return parseWhile(p);
         case TOK_KW_FOR:
-            parseFor(p);
-            break;
+            return parseFor(p);
         case TOK_KW_RETURN:
-            parseReturnStatement(p);
-            break;
+            return parseReturnStatement(p);
         case TOK_KW_VAL: case TOK_KW_VAR:
-            parseVariable(p);
-            break;
+            return parseVariable(p);
         case TOK_ID:
             p->nextToken = getNext(p->scanner, NL_OPTIONAL);
             if (p->nextToken.type == TOK_L_PARENTHESES || p->nextToken.type == TOK_ASSIGN){
-                parseId(p);
-                break;
+                return parseId(p);
             } else {
-                parseExpression(p, NL_OPTIONAL);
-                break;
+                return parseExpression(p, NL_OPTIONAL);
             }
         // if none of the above it's probably just an expression that will probably end in an error
         default:
-        parseExpression(p, NL_OPTIONAL);
-        break;
+        return parseExpression(p, NL_OPTIONAL);
     }
 }
 
-void parseIf(Parser* p){
+ASTNode* parseIf(Parser* p){
+    ASTNode* block = nodeNew(nodeIf, p->currentToken.pos.line, p->currentToken.pos.col);
     parserConsume(p, TOK_KW_IF, NL_FORBIDDEN);
-    parseExpression(p, NL_FORBIDDEN);
+    block->data.ifn.cond = parseExpression(p, NL_FORBIDDEN);
     parserConsume(p, TOK_KW_THEN, NL_OPTIONAL);
-    parseExpBlock(p);
-    parseElse(p);
+    block->data.ifn.thenB = parseExpBlock(p);
+    block->data.ifn.elseB = parseElse(p);
+    return block;
 }
 
-void parseElse(Parser* p){
+ASTNode* parseElse(Parser* p){
     if (p->currentToken.type == TOK_KW_ELSE){
         parserConsume(p, TOK_KW_ELSE, NL_OPTIONAL);
-        parseElseBody(p);
+        return parseElseBody(p);
     }
+    return NULL;
 }
 
-void parseElseBody(Parser* p){
+ASTNode* parseElseBody(Parser* p){
     // else if 
     if (p->currentToken.type == TOK_KW_IF){
-        parseIf(p);
+        return parseIf(p);
     // only else
     } else {
-        parseExpBlock(p);
+        return parseExpBlock(p);
     }
 }
 
-void parseExpBlock(Parser* p){
+ASTNode* parseExpBlock(Parser* p){
     // the expression block contains multiple statements or is on a new line
     if (p->currentToken.type == TOK_NEWLINE){
         parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
         parserConsume(p, TOK_INDENT, NL_OPTIONAL);
-        parseStatementList(p);
+        ASTNode* block = parseStatementList(p);
         parserConsume(p, TOK_DEDENT, NL_OPTIONAL);
+        return block;
     // the expression block is just one line
     } else {
-        parseExpression(p, NL_OPTIONAL);
+        return parseExpression(p, NL_OPTIONAL);
     }
 }
 
-void parseWhile(Parser* p){
+ASTNode* parseWhile(Parser* p){
+    ASTNode* block = nodeNew(nodeWhile, p->currentToken.pos.line, p->currentToken.pos.col);
     parserConsume(p, TOK_KW_WHILE, NL_FORBIDDEN);
-    parseExpression(p, NL_FORBIDDEN);
+    block->data.whilen.cond = parseExpression(p, NL_FORBIDDEN);
     parserConsume(p, TOK_KW_DO, NL_OPTIONAL);
-    parseWhileBody(p);
+    block->data.whilen.body = parseWhileBody(p);
+    return block;
 }
 
-void parseWhileBody(Parser* p){
+ASTNode* parseWhileBody(Parser* p){
     if (p->currentToken.type == TOK_NEWLINE){
         parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
         parserConsume(p, TOK_INDENT, NL_OPTIONAL);
-        parseStatementList(p);
+        ASTNode* block = parseStatementList(p);
         parserConsume(p, TOK_DEDENT, NL_OPTIONAL);
+        return block;
     } else {
-        parseStatement(p);
+        return parseStatement(p);
     }
 }
 
-void parseFor(Parser* p){
+ASTNode* parseFor(Parser* p){
+    ASTNode* block = nodeNew(nodeFor, p->currentToken.pos.line, p->currentToken.pos.col);
     parserConsume(p, TOK_KW_FOR, NL_OPTIONAL);
-    parseForControl(p);
+    block->data.forn.from = parseForControl(p, block);
     parserConsume(p, TOK_KW_DO, NL_OPTIONAL);
-    parseForBody(p);
+    block->data.forn.body = parseForBody(p);
+    return block;
 }
 
-void parseForControl(Parser* p){
+ASTNode* parseForControl(Parser* p, ASTNode* block){
     // the condition can start on a new line that has to be indented
     bool isIndeted = false;
     if (p->currentToken.type == TOK_NEWLINE){
@@ -384,94 +390,100 @@ void parseForControl(Parser* p){
         parserConsume(p, TOK_INDENT, NL_OPTIONAL);
         isIndeted = true;
     }
-    parseGenerator(p);
+    parseGenerator(p, block);
     isNewline(p);
     // guards should be on a new line
     if (p->currentToken.type == TOK_KW_IF){
-        parseGuards(p);
+        parseGuards(p, block);
     }
     if (isIndeted){
         parserConsume(p, TOK_DEDENT, NL_OPTIONAL);
     }
 }
 
-void parseGenerator(Parser* p){
+void parseGenerator(Parser* p, ASTNode* block){
+    block->data.forn.var = strdup(p->currentToken.value.str);
     parserConsume(p, TOK_ID, NL_FORBIDDEN);
     parserConsume(p, TOK_FOR_ASSIGN, NL_FORBIDDEN);
-    parseExpression(p, NL_FORBIDDEN);
-    parseRangeOp(p);
+    block->data.forn.from = parseExpression(p, NL_FORBIDDEN);
+    parseRangeOp(p, block);
 }
 
-void parseRangeOp(Parser* p){
+void parseRangeOp(Parser* p, ASTNode* block){
     // the range operator is 'to'
     if (p->currentToken.type == TOK_KW_TO){
+        block->data.forn.isInclusive = true;
         parserConsume(p, TOK_KW_TO, NL_FORBIDDEN);
-        parseExpression(p, NL_OPTIONAL);
+        block->data.forn.to = parseExpression(p, NL_OPTIONAL);
         if (p->currentToken.type == TOK_KW_BY)
-            parseOptBy(p);
+            block->data.forn.step = parseOptBy(p);
     // the range operator is 'until'
     } else if (p->currentToken.type == TOK_KW_UNTIL){
+        block->data.forn.isInclusive = false;
         parserConsume(p, TOK_KW_UNTIL, NL_FORBIDDEN);
-        parseExpression(p, NL_OPTIONAL);
+        block->data.forn.to = parseExpression(p, NL_OPTIONAL);
         if (p->currentToken.type == TOK_KW_BY)
-            parseOptBy(p);
+            block->data.forn.step = parseOptBy(p);
     } else {
         fprintf(stderr, "Error, expected 'to' or 'until'\n");
         exit(2);
     }
 }
 
-void parseOptBy(Parser* p){
+ASTNode* parseOptBy(Parser* p){
     parserConsume(p, TOK_KW_BY, NL_FORBIDDEN);
-    parseExpression(p, NL_OPTIONAL);
+    return parseExpression(p, NL_OPTIONAL);
 }
 
-void parseGuards(Parser* p){
+void parseGuards(Parser* p, ASTNode* block){
     parserConsume(p, TOK_KW_IF, NL_FORBIDDEN);
-    parseExpression(p, NL_REQUIRED);
+    ListAdd(&block->data.forn.guards, parseExpression(p, NL_REQUIRED));
     if (p->currentToken.type == TOK_NEWLINE){
         parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
         if (p->currentToken.type == TOK_KW_IF){
-            parseGuards(p);
+            parseGuards(p, block);
         }
     }
 }
 
-void parseForBody(Parser* p){
+ASTNode* parseForBody(Parser* p){
     // either it's a multiple line for loop
     if (p->currentToken.type == TOK_NEWLINE){
         parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
         parserConsume(p, TOK_INDENT, NL_OPTIONAL);
-        parseStatementList(p);
+        ASTNode* block = parseStatementList(p);
         parserConsume(p, TOK_DEDENT, NL_OPTIONAL);
+        return block;
     // or a one line for loop
     } else {
-        parseStatement(p);
+        return parseStatement(p);
     }
 }
 
-void parseReturnStatement(Parser* p){
+ASTNode* parseReturnStatement(Parser* p){
+    ASTNode* block = nodeNew(nodeReturn, p->currentToken.pos.line, p->currentToken.pos.col);
     parserConsume(p, TOK_KW_RETURN, NL_FORBIDDEN);
-    parseReturnValue(p);
+    block->data.ret.value = parseReturnValue(p);
+    return block;
 }
 
-void parseReturnValue(Parser* p){
+ASTNode* parseReturnValue(Parser* p){
     if (p->currentToken.type == TOK_NEWLINE){
-        return;
+        return NULL;
     } else {
-        parseExpression(p, NL_REQUIRED);
+        return parseExpression(p, NL_REQUIRED);
     }
 }
 
-void parseVariable(Parser* p){
-    bool isMutable;
+ASTNode* parseVariable(Parser* p){
+    ASTNode* block = nodeNew(nodeVar, p->currentToken.pos.line, p->currentToken.pos.col);
     // variable can be assigned a diffferent value
     if (p->currentToken.type == TOK_KW_VAR){
-        isMutable = true;
+        block->data.var.isMutable = true;
         parserConsume(p, TOK_KW_VAR, NL_FORBIDDEN);
         // value can't be assigned a different value
     } else if (p->currentToken.type == TOK_KW_VAL){
-        isMutable = false;
+        block->data.var.isMutable = false;
         parserConsume(p, TOK_KW_VAL, NL_FORBIDDEN);
     } else {
         fprintf(stderr, "Error, expected var or val\n");
@@ -481,50 +493,47 @@ void parseVariable(Parser* p){
         fprintf(stderr, "Error, expected identifier name\n");
         exit(2);
     }
-    char* varName = strdup(p->currentToken.value.str);
-    if (tableSearch(globalTable, varName) != NULL){
-        fprintf(stderr, "Error, variable '%s' already defined\n", varName);
-        exit(3);
-    }
-    //TODO toto este asi nebude cele
-    SymbolData* data = malloc(sizeof(SymbolData));
-    if (data == NULL) {
-        fprintf(stderr, "Error: Memory allocation failed\n");
-        exit(99);
-    }
-    data->varData.isMutable = isMutable;
-    tableInsert(globalTable, varName, data);
+    block->data.var.name = strdup(p->currentToken.value.str);
     parserConsume(p, TOK_ID, NL_FORBIDDEN);
-    parseVarTail(p);
-    free(varName);
+    parseVarTail(p, block);
+    return block;
 }
 
-void parseVarTail(Parser* p){
+void parseVarTail(Parser* p, ASTNode* block){
     if (p->currentToken.type == TOK_COLON){
-        //TODO tento typ porovnat s tym za = ci su rovnake
-        parseValueType(p);
+        block->data.var.hasDeclType = true;
+        block->data.var.declType = parseValueType(p);
+    } else {
+        block->data.var.hasDeclType = false;
     }
     parserConsume(p, TOK_ASSIGN, NL_FORBIDDEN);
-    parseVarValue(p);
+    block->data.var.init = parseVarValue(p);
 }
 
-void parseValueType(Parser* p){
+dataType parseValueType(Parser* p){
     parserConsume(p, TOK_COLON, NL_FORBIDDEN);
-    parseType(p);
+    return parseType(p);
 }
 
-//TODO spravit potom return type pre semantiku
-void parseType(Parser *p)
+dataType parseType(Parser *p)
 {
     switch (p->currentToken.type) 
     {
         case TOK_KW_INT:
+            parserAdvance(p, NL_FORBIDDEN);
+            return typeInt;
         case TOK_KW_DOUBLE:
+            parserAdvance(p, NL_FORBIDDEN);
+            return typeDouble;
         case TOK_KW_STRING:
+            parserAdvance(p, NL_FORBIDDEN);
+            return typeString;
         case TOK_KW_BOOL:
+            parserAdvance(p, NL_FORBIDDEN);
+            return typeBool;
         case TOK_KW_UNIT:
             parserAdvance(p, NL_FORBIDDEN);
-            break;
+            return typeUnit;
         default:
             fprintf(stderr, "Syntax err on line %d: Expected data type (Int, Double, String, Boolean, Unit).\n", 
                     p->currentToken.pos.line);
@@ -532,74 +541,85 @@ void parseType(Parser *p)
     }
 }
 
-//TODO to iste tu ten typ
-void parseVarValue(Parser* p){
+dataType parseVarValue(Parser* p){
     if (p->currentToken.type == TOK_KW_IF){
-        parseIfControlExt(p);
+        return parseIfControlExt(p);
     } else {
-        parseExpression(p, NL_REQUIRED);
+        return parseExpression(p, NL_REQUIRED);
     }
 }
 
-//TODO vratit typ
-void parseIfControlExt(Parser* p){
+ASTNode* parseIfControlExt(Parser* p){
+    ASTNode* block = nodeNew(nodeIf, p->currentToken.pos.line, p->currentToken.pos.col);
+    block->data.ifn.isExpression = true;
     parserConsume(p, TOK_KW_IF, NL_FORBIDDEN);
-    parseExpression(p, NL_FORBIDDEN);
+    block->data.ifn.cond = parseExpression(p, NL_FORBIDDEN);
     parserConsume(p, TOK_KW_THEN, NL_OPTIONAL);
-    parseExpBlock(p);
+    block->data.ifn.thenB = parseExpBlock(p);
     parserConsume(p, TOK_KW_ELSE, NL_OPTIONAL);
-    parseExpBlock(p);
+    block->data.ifn.elseB = parseExpBlock(p);
+    return block;
 }
 
-void parseId(Parser* p){
+ASTNode* parseId(Parser* p){
+    int line = p->currentToken.pos.line;
+    int col = p->currentToken.pos.col;
+    char* name = strdup(p->currentToken.value.str);
     parserConsume(p, TOK_ID, NL_FORBIDDEN);
-    parseIdTail(p);
+    parseIdTail(p, name, line, col);
 }
 
-void parseIdTail(Parser* p){
+ASTNode* parseIdTail(Parser* p, char* name, int line, int col){
     // it's either a function call
     if (p->currentToken.type == TOK_L_PARENTHESES){
+        ASTNode* callNode = nodeNew(nodeCall, line, col);
+        callNode->data.call.name = name;
         parserConsume(p, TOK_L_PARENTHESES, NL_OPTIONAL);
         isNewline(p);
-        parseArguments(p);
+        parseArguments(p, callNode);
         isNewline(p);
         parserConsume(p, TOK_R_PARENTHESES, NL_REQUIRED);
+        return callNode;
         // or a variable
     } else if (p->currentToken.type == TOK_ASSIGN){
+        ASTNode* assignNode = nodeNew(nodeAssign, line, col);
+        assignNode->data.assign.name = name;
         parserConsume(p, TOK_ASSIGN, NL_FORBIDDEN);
-        parseExpression(p, NL_REQUIRED);
+        assignNode->data.assign.value = parseExpression(p, NL_REQUIRED);
+        return assignNode;
         // or it's just 'x' used in else for example
     } else {
-        return;
+        ASTNode* identNode = nodeNew(nodeIdent, line, col);
+        identNode->data.ident.name = name;
+        return identNode;
     }
 }
 
-void parseArguments(Parser* p){
+void parseArguments(Parser* p, ASTNode* callNode){
     if (p->currentToken.type != TOK_R_PARENTHESES){
-        parseExpression(p, NL_OPTIONAL);
+        ListAdd(&callNode->data.call.args ,parseExpression(p, NL_OPTIONAL));
         isNewline(p);
         // if it has more than one input parameter
         if (p->currentToken.type == TOK_COMMA){
-            parseNextArgument(p);
+            parseNextArgument(p, callNode);
         }
     }
 }
 
-void parseNextArgument(Parser* p){
+void parseNextArgument(Parser* p, ASTNode* callNode){
+    int commaLine = p->currentToken.pos.line;
     parserConsume(p, TOK_COMMA, NL_OPTIONAL);
     isNewline(p);
-    if (p->currentToken.type == TOK_R_PARENTHESES) return;
-    parseExpression(p, NL_OPTIONAL);
+    if (p->currentToken.type == TOK_R_PARENTHESES && p->currentToken.pos.line > commaLine) return;
+    ListAdd(&callNode->data.call.args ,parseExpression(p, NL_OPTIONAL));
     isNewline(p);
     if (p->currentToken.type == TOK_COMMA){
-        parseNextArgument(p);
+        parseNextArgument(p, callNode);
     }
 }
 
-//TODO vratit typ
-void parseExpression(Parser* p, nlRule rule){
-    // printf("DEBUG: VSTUP DO parseExpression s tokenom ID = %d\n", p->currentToken.type);
-    (void)rule;   // TODO: rule zatial nic nerobi
+ASTNode* parseExpression(Parser* p, nlRule rule){
+    (void)rule;
     Stack* stack = stackCtor();
     StackItem dollar = { .type = terminal, .tokenType = TOK_START };
     push(stack, dollar);
@@ -618,8 +638,10 @@ void parseExpression(Parser* p, nlRule rule){
 
         // if ako vyraz = operand
         if (curr == TOK_KW_IF && !prevOperand){
-            parseIf(p);
-            StackItem E = { .type = nonTerminal, .tokenType = TOK_E };
+            // creating an if node
+            ASTNode* ifNode = parseIf(p);
+            ifNode->data.ifn.isExpression = true;
+            StackItem E = { .type = nonTerminal, .tokenType = TOK_E, .node = ifNode };
             push(stack, E);
             prevOperand = true;
             continue;
@@ -631,11 +653,14 @@ void parseExpression(Parser* p, nlRule rule){
                 p->nextToken = getNext(p->scanner, NL_OPTIONAL);
             }
             if (p->nextToken.type == TOK_L_PARENTHESES) {
+                // creating a function call node
+                ASTNode* callNode = nodeNew(nodeCall, p->currentToken.pos.line, p->currentToken.pos.col);
+                callNode->data.call.name = strdup(p->currentToken.value.str);
                 parserConsume(p, TOK_ID, NL_FORBIDDEN);
                 parserConsume(p, TOK_L_PARENTHESES, NL_OPTIONAL);
-                parseArguments(p);
+                parseArguments(p, callNode);
                 parserConsume(p, TOK_R_PARENTHESES, NL_OPTIONAL);
-                StackItem E = { .type = nonTerminal, .tokenType = TOK_E };
+                StackItem E = { .type = nonTerminal, .tokenType = TOK_E, .node = callNode };
                 push(stack, E);
                 prevOperand = true;
                 continue;
@@ -661,7 +686,32 @@ void parseExpression(Parser* p, nlRule rule){
 
         if (action == '<' || action == '='){
             if (action == '<') insertShift(stack);
-            StackItem item = { .type = terminal, .tokenType = curr };
+            // if curr is a literal, create a literal node in the tree
+            ASTNode* termNode = NULL;
+            int linePos = p->currentToken.pos.line;
+            int colPos = p->currentToken.pos.col;
+            if (curr == TOK_INT){
+                termNode = nodeNew(nodeLiteral, linePos, colPos);
+                termNode->exprType = typeInt;
+                termNode->data.lit.intVal = p->currentToken.value.numI;
+            } else if (curr == TOK_DOUBLE){
+                termNode = nodeNew(nodeLiteral, linePos, colPos);
+                termNode->exprType = typeDouble;
+                termNode->data.lit.doubleVal = p->currentToken.value.numD;
+            } else if (curr == TOK_STRING){
+                termNode = nodeNew(nodeLiteral, linePos, colPos);
+                termNode->exprType = typeString;
+                termNode->data.lit.strVal = p->currentToken.value.str;
+            } else if (curr == TOK_KW_TRUE || curr == TOK_KW_FALSE){
+                termNode = nodeNew(nodeLiteral, linePos, colPos);
+                termNode->exprType = typeBool;
+                termNode->data.lit.boolVal = (curr == TOK_KW_TRUE);
+            } else if (curr == TOK_ID){
+            // if curr is an ID, create id node
+                termNode = nodeNew(nodeIdent, linePos, colPos);
+                termNode->data.ident.name = strdup(p->currentToken.value.str);
+            }
+            StackItem item = { .type = terminal, .tokenType = curr, .node = termNode };
             push(stack, item);
 
             // zatvorky pocitaj len pri shifte
@@ -683,7 +733,9 @@ void parseExpression(Parser* p, nlRule rule){
         fprintf(stderr, "Syntax err on line %d col %d: bad expression.\n", p->currentToken.pos.line, p->currentToken.pos.col);
         exit(2);
     }
+    ASTNode* result = stack->items[1].node;
     stackDtor(stack);
+    return result;
 }
 
 int getPrecedenceIndex(tokenType type){
@@ -747,9 +799,7 @@ void reduceRule(Stack* stack){
         if (item.tokenType == TOK_ID || item.tokenType == TOK_INT || 
         item.tokenType == TOK_DOUBLE || item.tokenType == TOK_STRING ||
         item.tokenType == TOK_KW_TRUE || item.tokenType == TOK_KW_FALSE){
-            StackItem E;
-            E.tokenType = TOK_E;
-            E.type = nonTerminal;
+            StackItem E = { .tokenType = TOK_E, .type = nonTerminal, .node = item.node };
             push(stack, E);
             return;
         }
@@ -759,11 +809,18 @@ void reduceRule(Stack* stack){
         StackItem item = items[0];
         if ((op.tokenType == TOK_NOT && item.type == nonTerminal) || 
             (op.tokenType == TOK_UNARY_PLUS && item.type == nonTerminal) ||
-            (op.tokenType == TOK_UNARY_MINUS && item.type == nonTerminal) ||
-            (op.tokenType == TOK_L_PARENTHESES && item.tokenType == TOK_R_PARENTHESES)){
-                StackItem E;
-                E.type = nonTerminal;
-                E.tokenType = TOK_E;
+            (op.tokenType == TOK_UNARY_MINUS && item.type == nonTerminal)){
+                // creating a unary node
+                ASTNode* unNode = nodeNew(nodeUnOp, 0, 0);
+                unNode->data.un.op = op.tokenType;
+                unNode->data.un.operand = item.node;
+                StackItem E = { .tokenType = TOK_E, .type = nonTerminal, .node = unNode};
+                push(stack, E);
+            } else if (op.tokenType == TOK_L_PARENTHESES && item.tokenType == TOK_R_PARENTHESES){
+                // creating a unit node
+                ASTNode* unitNode = nodeNew(nodeLiteral, 0, 0);
+                unitNode->exprType = typeUnit;
+                StackItem E = { .tokenType = TOK_E, .type = nonTerminal, .node = unitNode};
                 push(stack, E);
                 return;
         } else {
@@ -778,22 +835,27 @@ void reduceRule(Stack* stack){
         if (item3.tokenType == TOK_L_PARENTHESES && 
             item2.type == nonTerminal && 
             item1.tokenType == TOK_R_PARENTHESES){
-                StackItem E;
-                E.tokenType = TOK_E;
-                E.type = nonTerminal;
+                // only need the item not the parantheses
+                StackItem E = { .tokenType = TOK_E, .type = nonTerminal, .node = item2.node};
                 push(stack, E);
         } else if (item3.type == nonTerminal && 
                 item2.tokenType == TOK_DOT && 
                 item1.tokenType == TOK_ID){
-                    StackItem E;
-                    E.tokenType = TOK_E;
-                    E.type = nonTerminal;
+                    // toto nvm ci sa '.' bere ako bin operator
+                    ASTNode* binNode = nodeNew(nodeBinOp, 0, 0);
+                    binNode->data.bin.op = item2.tokenType;
+                    binNode->data.bin.left = item3.node;
+                    binNode->data.bin.right = item1.node;
+                    StackItem E = { .tokenType = TOK_E, .type = nonTerminal, .node = binNode};
                     push(stack, E);
         } else if (item1.type == nonTerminal && isOperator(item2.tokenType) && 
                 item3.type == nonTerminal) {
-                    StackItem E;
-                    E.tokenType = TOK_E;
-                    E.type = nonTerminal;
+                    // creating a binary node
+                    ASTNode* binNode = nodeNew(nodeBinOp, 0, 0);
+                    binNode->data.bin.op = item2.tokenType;
+                    binNode->data.bin.left = item3.node;
+                    binNode->data.bin.right = item1.node;
+                    StackItem E = { .tokenType = TOK_E, .type = nonTerminal, .node = binNode};
                     push(stack, E);
         } else {
             fprintf(stderr, "Error, wrong syntax");
