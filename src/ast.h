@@ -135,23 +135,35 @@ struct ASTNode {
 
 /** 
  * @brief Create a node
+ * 
+ * @param type The type of the new node
+ * @param line Line number
+ * @param col Column number
+ * @return Pointer to a new node
  */
 ASTNode *nodeNew(NodeType type, int line, int col);
 
 /** 
  * @brief Frees the node
+ * 
+ * @param n Node to be freed
  */
 void NodeFree(ASTNode *n);
 
 /** 
  * @brief Add node to list of nodes
+ * 
+ * @param l List to be added to
+ * @param n Node to be addded to the list
+ * @return 0 on success, 99 on memory allocation failure // asi
  */
 int ListAdd(NodeList *l, ASTNode *n);
 
 /** 
  * @brief Frees all nodes
+ * 
+ * @param l List to be frees
  */
 void ListFree(NodeList *l);
-
 
 #endif // AST_H
