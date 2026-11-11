@@ -14,6 +14,14 @@ ASTNode *nodeNew(NodeType type, int line, int col)
     return n;
 }
 
+// Free ASTNode
+void NodeFree(ASTNode *n)
+{
+    if (n == NULL)
+    {
+        return;
+    }
+}
+
 // Free ASTNodeList
 
-// Free ASTNode

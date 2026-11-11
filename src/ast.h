@@ -1,14 +1,11 @@
 #include "scanner.h"
 #include "symtable.h"
 
-// Ukazuje viac chyb ohladom nekompatibility
-
-
 /**
  * @brief Typ uzla - inspiracia od parsera
  */
-
-typedef enum nodeType {
+typedef enum nodeType 
+{
     nodeProgram,
     nodeFunction,
     nodeBlock,
@@ -30,7 +27,7 @@ typedef enum nodeType {
 typedef struct ASTNode ASTNode;
 
 /**
- * @brief Dynamicky zoznam uzlov
+ * @brief Node List
  */
 typedef struct {
     ASTNode **items;
@@ -48,14 +45,10 @@ struct ASTNode {
     dataType exprType;      // Toto zoberieme zo symtable
 
     union {
-        // nodeProgram
-        struct {
-            NodeList funcs;
-        } program;
+        struct { NodeList funcs; } program;
 
-
-        // nodeFunction
-        struct {
+        struct 
+        {
             char *name;
             NodeList params;        // uzly nodeIdent, typ parametra je v exprType
             dataType retType;
@@ -63,14 +56,8 @@ struct ASTNode {
             bool isMain;
         } func;
 
+        struct { NodeList stmts; } block;
 
-        // nodeBlock
-        struct {
-            NodeList stmts;
-        } block;
-
-
-        // nodeVar
         struct {
             char *name;
             bool isMutable;         // var = true, val = false
@@ -79,69 +66,52 @@ struct ASTNode {
             ASTNode *init;
         } var;
 
-
-        // nodeAssign
         struct {
             char *name;
             ASTNode *value;
             SymbolData *sym;
         } assign;
 
-
-        // nodeCall
         struct {
             char *name;
             NodeList args;
             SymbolData *sym;
         } call;
 
-
-        // nodeIf
         struct {
             ASTNode *cond;
             ASTNode *thenB;
             ASTNode *elseB;         // moze byt NULL
         } ifn;
 
-
-        // nodeWhile
         struct {
             ASTNode *cond;
             ASTNode *body;
         } whilen;
 
-
-        // nodeFor
         struct {
             char *var;
             ASTNode *from;
             ASTNode *to;
-            ASTNode *step;          
+            ASTNode *step;
             NodeList guards;        // podmienky typu i % 2 == 0
             ASTNode *body;
         } forn;
 
-
-        // nodeReturn
         struct {
             ASTNode *value;         // moze byt NULL
         } ret;
 
-
-        // nodeBinOp
         struct {
             tokenType op;
             ASTNode *left;
             ASTNode *right;
         } bin;
 
-
-        // nodeUnOp
         struct {
             tokenType op;
             ASTNode *operand;
         } un;
-
 
         // nodeLiteral (ktore pole plati, urcuje exprType)
         struct {
@@ -151,35 +121,29 @@ struct ASTNode {
             bool boolVal;
         } lit;
 
-
-        // nodeIdent
         struct {
             char *name;
             SymbolData *sym;
         } ident;
-
-    } as;
+    } data;
 };
 
-/**
- * @brief Node maker
+/** 
+ * @brief Create a node
  */
-
 ASTNode *nodeNew(NodeType type, int line, int col);
 
-/**
- * @brief Add Node to NodeList
+/** 
+ * @brief Frees the node
  */
+void NodeFree(ASTNode *n);
 
-void listAdd(NodeList *l, ASTNode *n);
-
-/**
- * @brief Destruct Node List
+/** 
+ * @brief Add node to list of nodes
  */
-void astListFree(NodeList *l);
+int ListAdd(NodeList *l, ASTNode *n);
 
-/**
- * @brief Destruct Node
+/** 
+ * @brief Frees all nodes
  */
-
-void astFree(ASTNode *n);
+void ListFree(NodeList *l);
