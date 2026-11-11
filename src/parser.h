@@ -1,3 +1,5 @@
+#ifndef PARSER_H
+#define PARSER_H
 #include "scanner.h"
 #include "symtable.h"
 #include "stack.h" 
@@ -403,3 +405,5 @@ int getPrecedenceIndex(tokenType type);
  * @param rule Newline rule to be applied
  */
 void parseExpression(Parser* p, nlRule rule);
+
+#endif // PARSER_H

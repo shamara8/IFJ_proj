@@ -1,3 +1,6 @@
+#ifndef SCANNER_H
+#define SCANNER_H
+
 #include <stdbool.h>
 /**
  * @brief Enum used to define the state of the scanner
@@ -311,3 +314,4 @@ void addCurToTempToken(Scanner* scanner);
  * @warning Do not forget to call tokenDtor on the returned token
  */
 Token getNext(Scanner* scanner, nlRule rule);
+#endif // SCANNER_H

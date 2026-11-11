@@ -1,3 +1,6 @@
+#ifndef SYMTABLE_H
+#define SYMTABLE_H
+#include <stdbool.h>
 /**
  * @brief Data types supported by the compiler
  *
@@ -122,3 +125,4 @@ void tableInsert(symtable* table, const char* key, SymbolData* data);
  * @param key The key to be deleted
  */
 void tableDelete(symtable* table, char* key);
+#endif // SYMTABLE_H

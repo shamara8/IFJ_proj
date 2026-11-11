@@ -1,3 +1,5 @@
+#ifndef STACK_H
+#define STACK_H
 /**
  * @file Header file for a stack used in the precedence analysis
  */
@@ -75,3 +77,4 @@ StackItem* getTopTerminal(Stack* stack);
  * @param stack Stack to be inserted onto
  */
 void insertShift(Stack* stack);
+#endif // STACK_H

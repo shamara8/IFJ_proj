@@ -1,3 +1,5 @@
+#ifndef AST_H
+#define AST_H
 #include "scanner.h"
 #include "symtable.h"
 
@@ -51,6 +53,7 @@ struct ASTNode {
         {
             char *name;
             NodeList params;        // uzly nodeIdent, typ parametra je v exprType
+            bool hasRetType;
             dataType retType;
             ASTNode *body;          // nodeBlock alebo jednoriadkovy prikaz
             bool isMain;
@@ -82,6 +85,7 @@ struct ASTNode {
             ASTNode *cond;
             ASTNode *thenB;
             ASTNode *elseB;         // moze byt NULL
+            bool isExpression;
         } ifn;
 
         struct {
@@ -93,6 +97,7 @@ struct ASTNode {
             char *var;
             ASTNode *from;
             ASTNode *to;
+            bool isInclusive; // true pre 'to' false pre 'until'
             ASTNode *step;
             NodeList guards;        // podmienky typu i % 2 == 0
             ASTNode *body;
@@ -147,3 +152,6 @@ int ListAdd(NodeList *l, ASTNode *n);
  * @brief Frees all nodes
  */
 void ListFree(NodeList *l);
+
+
+#endif // AST_H
