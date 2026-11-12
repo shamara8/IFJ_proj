@@ -16,11 +16,6 @@ typedef struct {
     bool hasMainFunc; /**< true if the program already has a main func, false otherwise */
 } Parser;
 
-/**
- * @brief Global symtable
- */
-symtable* globalTable;
-
 /** **************************
  * Parser main functionality
  ************************** */
@@ -201,7 +196,7 @@ ASTNode* parseFor(Parser* p);
  * @param n Node of the for loop
  * @return Returns a for loop control node
  */
-ASTNode* parseForControl(Parser* p, ASTNode* n);
+void parseForControl(Parser* p, ASTNode* n);
 
 /**
  * @brief Parsing for the specific for loop condition
@@ -226,7 +221,7 @@ void parseRangeOp(Parser* p, ASTNode* n);
  * @param n Node of the for loop
  * @return Returns an optional by node
  */
-ASTNode* parseOptBy(Parser* p, ASTNode* n);
+ASTNode* parseOptBy(Parser* p);
 
 /**
  * @brief Parsing for the for loop guards
@@ -354,7 +349,7 @@ dataType parseType(Parser* p);
  * 
  * The variable value can either be set as an expression or as an if statement
  */
-dataType parseVarValue(Parser* p);
+ASTNode* parseVarValue(Parser* p);
 
 /**
  * @brief Parsing for the if statement as a variable value

@@ -6,27 +6,7 @@
 
 #include "parser.h"
 
-// Vynulujeme obe tabulky
-// currentTable
-symtable* globalTable = NULL;
-symtable* currentTable = NULL;
-
 Token tokIgnore = {TOK_IGNORE};
-
-// Napr na vnoreny blok ci funkciu
-void enterScope() {
-    symtable* newTable = tableInit(50);
-    newTable->parent = currentTable; // Prepojenie na rodiča
-    currentTable = newTable;        // Posunieme aktuálny kontext
-}
-
-// Zavoláš pri odchode z bloku / funkcie
-void exitScope() {
-    if (currentTable == NULL) return;
-    symtable* parentTable = currentTable->parent;
-    tableDtor(currentTable);         // Znic lokalnu pamat
-    currentTable = parentTable;
-}
 
 //precedence table init
 const char precedenceTable[countOfInd][countOfInd] = {
@@ -95,32 +75,6 @@ void parserFree(Parser *p)
     tokenDtor(&(p->currentToken));
     if (p->nextToken.type != tokIgnore.type){
         tokenDtor(&(p->nextToken));
-    }
-}
-
-// Functions for parsing
-
-// Value parser
-void parseValue(Parser *p, nlRule rule)
-{
-    switch (p->currentToken.type) 
-    {
-        case TOK_INT:
-        case TOK_DOUBLE:
-        case TOK_ID:
-            break;
-        // Tymto si nie som ista:
-        case TOK_KW_TRUE:
-        case TOK_KW_FALSE:
-            break;
-        case TOK_STRING:
-            parserAdvance(p, rule);
-            break;
-            
-        default:
-            fprintf(stderr, "Syntax err on line %d: Expected value or identifier.\n", 
-                    p->currentToken.pos.line);
-            exit(2);
     }
 }
 
@@ -376,13 +330,13 @@ ASTNode* parseWhileBody(Parser* p){
 ASTNode* parseFor(Parser* p){
     ASTNode* block = nodeNew(nodeFor, p->currentToken.pos.line, p->currentToken.pos.col);
     parserConsume(p, TOK_KW_FOR, NL_OPTIONAL);
-    block->data.forn.from = parseForControl(p, block);
+    parseForControl(p, block);
     parserConsume(p, TOK_KW_DO, NL_OPTIONAL);
     block->data.forn.body = parseForBody(p);
     return block;
 }
 
-ASTNode* parseForControl(Parser* p, ASTNode* block){
+void parseForControl(Parser* p, ASTNode* block){
     // the condition can start on a new line that has to be indented
     bool isIndeted = false;
     if (p->currentToken.type == TOK_NEWLINE){
@@ -541,7 +495,7 @@ dataType parseType(Parser *p)
     }
 }
 
-dataType parseVarValue(Parser* p){
+ASTNode* parseVarValue(Parser* p){
     if (p->currentToken.type == TOK_KW_IF){
         return parseIfControlExt(p);
     } else {
@@ -566,7 +520,7 @@ ASTNode* parseId(Parser* p){
     int col = p->currentToken.pos.col;
     char* name = strdup(p->currentToken.value.str);
     parserConsume(p, TOK_ID, NL_FORBIDDEN);
-    parseIdTail(p, name, line, col);
+    return parseIdTail(p, name, line, col);
 }
 
 ASTNode* parseIdTail(Parser* p, char* name, int line, int col){
@@ -868,81 +822,5 @@ void reduceRule(Stack* stack){
 }
 
 int main(int argc, char** argv){
-    // (void)argc;
-    // (void)argv;
-    // // A) Retazenie relacnych operatorov (bez asociativity):
-    // // char* input = "import ifj26.*\n@main def run(): Unit =\n  val b = 1 < 2 < 3\n";
-
-    // // B) Dva prikazy na jednom riadku bez ';':
-    // char* input = "import ifj26.*\n@main def run(): Unit =\n  val a = 1 val b = 2\n";
-
-    // // C) Nedokonceny vyraz:
-    // // char* input = "import ifj26.*\n@main def run(): Unit =\n  val a = 1 +\n";
-    // // D) Prazdny blok (v IFJ26 blok nemoze byt prazdny):
-    // // char* input = "import ifj26.*\n@main def run(): Unit =\n  if 1 < 2 then\n  else\n    ()\n";
-
-    // char* input2 =
-    // "import ifj26.*\n"
-    // "@main def run(): Unit =\n"
-    // "  val x = -5\n"
-    // "  val abs1 = if x < 0 then 0 - x else x\n"
-    // "  val abs2 = if x < 0 then\n"
-    // "    0 - x\n"
-    // "  else\n"
-    // "    x\n"
-    // "  val v = 10 + (if x < 0 then 1 else 2)\n";
-
-    // char* input3 =
-    // "import ifj26.*\n"
-    // "@main def run(): Unit =\n"
-    // "  for i <- 1 to 10 by 2 do\n"
-    // "    print(i)\n"
-    // "  for\n"
-    // "    j <- 0 until 10\n"
-    // "    if j != 3\n"
-    // "    if j < 8\n"
-    // "  do\n"
-    // "    print(j)\n";
-
-    // char* input4 =
-    // "import ifj26.*\n"
-    // "def inc(x: Int): Int = x + 1\n"
-    // "@main def run(): Unit =\n"
-    // "  val r = 2 * inc(readInt() + 1)\n"
-    // "  print(toStr(r + strLength(subStr(\"abcd\", 1, 3))))\n";
-
-    // char* input5 =
-    // "import ifj26.*\n"
-    // "@main def run(): Unit =\n"
-    // "  val len = \"abc\".length\n"
-    // "  val num = pi.floor.toInt\n"
-    // "  val s = (1 + 2).toString\n";
-
-    // char* input7 =
-    // "import ifj26.*\n"
-    // "def params(\n"
-    // "  a: Int,\n"
-    // "  b: Double,\n"
-    // "  ): Unit = ()\n"
-    // "@main\n"
-    // "def run(): Unit =\n"
-    // "  val a = 1; val b = 2\n"
-    // "  val c = (\n"
-    // "    a + b\n"
-    // "    )\n";
-
-    globalTable = tableInit(100);
-    currentTable = globalTable;
-
-    // Scanner* scanner = scannerCtor(input5);
-    // Parser parser;
-    // parserInit(&parser, scanner, NL_OPTIONAL);
-
-    // parseProgram(&parser);
-    // printf("Parsing OK!\n");
-
-    // parserFree(&parser);
-    // scannerDtor(scanner);
-    tableDtor(globalTable);
     return 0;
 }
