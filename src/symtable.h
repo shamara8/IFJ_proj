@@ -11,7 +11,8 @@ typedef enum dataType{
     typeDouble, /**< 64bit, floating point number (double/float) */
     typeString, /**< String data type*/
     typeBool, /**< Boolean (true/false) data type */
-    typeUnit /**< empty data type */
+    typeUnit, /**< empty data type */
+    typeAny
 } dataType;
 
 /**
@@ -28,13 +29,13 @@ typedef enum symbolType{
 typedef struct SymbolData{
     symbolType symbolType; /**< Symbol type (variable/function)*/
     dataType dataType; /**< Data type of the variable/function*/
-    union{
-        struct {
+    union {
+        struct funcData{
             int paramCount;
             dataType* paramType;
             //more later
         } funcData;
-        struct{
+        struct varData{
             bool isMutable;
         } varData;
     };
