@@ -9,22 +9,22 @@
  * @brief Struct for the parser
  */
 typedef struct {
-    Scanner *scanner; /**< scanner used for the parser */
-    Token currentToken; /**< current token */
-    Token nextToken; /**< next token */
+    Scanner *scanner;       /**< scanner used for the parser */
+    Token currentToken;     /**< current token */
+    Token nextToken;        /**< next token */
     bool hasProlog;
-    bool hasMainFunc; /**< true if the program already has a main func, false otherwise */
+    bool hasMainFunc;       /**< true if the program already has a main func, false otherwise */
 } Parser;
 
 /**
  * @brief Boolean to check if the file starts at an indent
  */
-bool fileIndented;
+extern bool fileIndented;
 
 /**
  * @brief Temprorary token used to check is nextToken in parser is empty or not
  */
-Token tokIgnore;
+extern Token tokIgnore;
 
 /** **************************
  * Parser main functionality
