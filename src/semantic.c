@@ -183,6 +183,8 @@ void firstCheck(ASTNode* root, Parser* p){
 }
 
 void secondCheck(ASTNode* root, Parser* p){
+    builtInFuncInsert();
+    firstCheck(root, p);
     for (int i = 0; i < root->data.program.funcs.count; i++){
         ASTNode* function = root->data.program.funcs.items[i];
         enterScope();
@@ -376,7 +378,7 @@ dataType checkStmt(ASTNode* statement){
                 dataType retValType = checkExpr(statement->data.ret.value);
                 if (currentFunction->data.func.retType != typeUnit 
                     && (retValType != currentFunction->data.func.retType)
-                    && !(retValType == typeInt && statement->data.func.retType == typeDouble)){
+                    && !(retValType == typeInt && currentFunction->data.func.retType == typeDouble)){
                         fprintf(stderr, "Error, returned value has to match the functions return value\n");
                         exit(6);
                     }
@@ -388,19 +390,196 @@ dataType checkStmt(ASTNode* statement){
             return checkExpr(statement);
         }
     }
-}
-
-dataType checkExpr(){
     return typeUnit;
 }
 
-int main(void){
-    Parser* p;
-    Scanner* s;
-    nlRule rule;
-    parserInit(p, s, rule);
-    globalTable = tableInit(100);
-    currentTable = globalTable;
-    tableDtor(globalTable);
-    return 0;
+dataType checkExpr(ASTNode* expr){
+    if (expr == NULL) return typeUnit;
+
+    switch(expr->type){
+        case nodeLiteral: {
+            return expr->exprType;
+        }
+
+        case nodeIdent: {
+            tableItem* item = tableSearchScope(currentTable, expr->data.ident.name);
+            if (!item || item->data->symbolType != symbolVar){
+                fprintf(stderr, "Error, not a variable\n");
+                exit(3);
+            }
+            expr->data.ident.sym = item->data;
+            expr->exprType = item->data->dataType;
+            return expr->exprType;
+        }
+
+        case nodeIf: {
+            return checkStmt(expr);
+        }
+
+        case nodeCall: {
+            tableItem* item = tableSearch(globalTable, expr->data.call.name);
+            if (!item || item->data->symbolType != symbolFunc){
+                fprintf(stderr, "Error, not a function\n");
+                exit(3);
+            }
+            if (expr->data.call.args.count != item->data->funcData.paramCount){
+                fprintf(stderr, "Error, wrong number of arguments\n");
+                exit(5);
+            }
+            for (int i = 0; i < expr->data.call.args.count; i++){
+                dataType expType = item->data->funcData.paramType[i];
+                dataType argType = checkExpr(expr->data.call.args.items[i]);
+                if ((expType != typeAny) && (expType != argType) &&
+                    !(expType == typeDouble && argType == typeInt)){
+                        fprintf(stderr, "Error, wrong parameter type\n");
+                        exit(5);
+                }
+            }
+            expr->exprType = item->data->dataType;
+            return item->data->dataType;
+        }
+
+        case nodeUnOp: {
+            dataType opType = checkExpr(expr->data.un.operand);
+            if (expr->data.un.op == TOK_NOT){
+                if (opType != typeBool){
+                    fprintf(stderr, "Error, not cannot be used on non boolean expressions\n");
+                    exit(6);
+                } else {
+                    expr->exprType = typeBool;
+                    return typeBool;
+                }
+            } else if (expr->data.un.op == TOK_UNARY_PLUS || expr->data.un.op == TOK_UNARY_MINUS){
+                if (opType != typeInt && opType != typeDouble){
+                    fprintf(stderr, "Error, unary +/- can only be used on int or double\n");
+                    exit(6);
+                } else {
+                    expr->exprType = opType;
+                    return opType;
+                }
+            }
+        }
+
+        case nodeBinOp: {
+            if (expr->data.bin.op == TOK_DOT){
+                dataType leftType = checkExpr(expr->data.bin.left);
+                char* method = expr->data.bin.right->data.ident.name;
+                if (strcmp(method, "toString") == 0){
+                    expr->exprType = typeString;
+                    return typeString;
+                } else if (strcmp(method, "toInt") == 0){
+                    if (leftType != typeDouble){
+                        fprintf(stderr, "Error, wrong operant for function 'toInt'\n");
+                        exit(6);
+                    } else {
+                        expr->exprType = typeInt;
+                        return typeInt;
+                    }
+                } else if (strcmp(method, "floor") == 0){
+                    if (leftType != typeDouble){
+                        fprintf(stderr, "Error, wrong operand for function 'floor'\n");
+                        exit(6);
+                    } else {
+                        expr->exprType = typeDouble;
+                        return typeDouble;
+                    }
+                } else if (strcmp(method, "length") == 0){
+                    if (leftType != typeString){
+                        fprintf(stderr, "Error, length can only be used on a string\n");
+                        exit(6);
+                    } else {
+                        expr->exprType = typeInt;
+                        return typeInt;
+                    }
+                } else {
+                    fprintf(stderr, "Error, method doesn't exist\n");
+                    exit(6);
+                }
+            } else {
+                dataType left = checkExpr(expr->data.bin.left);
+                dataType right = checkExpr(expr->data.bin.right);
+                if (expr->data.bin.op == TOK_PLUS){
+                    if (left == typeString && right == typeString) {
+                        expr->exprType = typeString;
+                        return typeString;
+                    } else if ((left == typeInt || left == typeDouble) 
+                        && (right == typeInt || right == typeDouble)){
+                            if (left == typeInt && right == typeInt){
+                                expr->exprType = typeInt;
+                                return typeInt;
+                            } else {
+                                expr->exprType = typeDouble;
+                                return typeDouble;
+                            }
+                    } else {
+                        fprintf(stderr, "Error, wrong operands used in addition\n");
+                        exit(6);
+                    }
+                } else if (expr->data.bin.op == TOK_MINUS 
+                    || expr->data.bin.op == TOK_MUL 
+                    || expr->data.bin.op == TOK_DIV){
+                        if ((left == typeInt || left == typeDouble) 
+                            && (right == typeInt || right == typeDouble)){
+                            if (left == typeInt && right == typeInt){
+                                expr->exprType = typeInt;
+                                return typeInt;
+                            } else {
+                                expr->exprType = typeDouble;
+                                return typeDouble;
+                            }
+                        } else {
+                            fprintf(stderr, "Error, must use numbers in multiplication, division or subtraction\n");
+                            exit(6);
+                        }
+                } else if (expr->data.bin.op == TOK_LT 
+                    || expr->data.bin.op == TOK_LE
+                    || expr->data.bin.op == TOK_GT
+                    || expr->data.bin.op == TOK_GE){
+                        if (left == typeString && right == typeString){
+                            expr->exprType = typeBool;
+                            return typeBool;
+                        } else if ((left == typeInt || left == typeDouble)
+                            && (right == typeInt || right == typeDouble)){
+                                expr->exprType = typeBool;
+                                return typeBool;
+                        } else {
+                            fprintf(stderr, "Error, wrong operands in relation operation\n");
+                            exit(6);
+                        }
+                } else if (expr->data.bin.op == TOK_EQ || expr->data.bin.op == TOK_NEQ){
+                    if ((left == typeInt || left == typeDouble) 
+                        && (right == typeInt || right == typeDouble)){
+                            expr->exprType = typeBool;
+                            return typeBool;
+                    } else if (left == right){
+                        expr->exprType = typeBool;
+                        return typeBool;
+                    } else {
+                        fprintf(stderr, "Error, wrong operandss in equality operations\n");
+                        exit(6);
+                    }
+                } else if (expr->data.bin.op == TOK_AND || expr->data.bin.op == TOK_OR){
+                    if (left == typeBool && right == typeBool){
+                        expr->exprType = typeBool;
+                        return typeBool;
+                    } else {
+                        fprintf(stderr, "Error, wrong operands in logic operations\n");
+                        exit(6);
+                    }
+                }
+            }
+        }
+    }
+    return typeUnit;
 }
+
+// int main(void){
+//     Parser* p;
+//     Scanner* s;
+//     nlRule rule;
+//     parserInit(p, s, rule);
+//     globalTable = tableInit(100);
+//     currentTable = globalTable;
+//     tableDtor(globalTable);
+//     return 0;
+// }
