@@ -55,6 +55,7 @@ void parserAdvance(Parser *p, nlRule rule)
     if (p->currentToken.type == TOK_EOF)
         return;
     tokenDtor(&(p->currentToken));
+    // If there is a next token, advance to it, else call scanner.
     if (p->nextToken.type != tokIgnore.type){
         p->currentToken = p->nextToken;
         p->nextToken = tokIgnore;
@@ -143,6 +144,7 @@ ASTNode* parseMain(Parser* p){
     parserConsume(p, TOK_ID, NL_FORBIDDEN);
     //parsing the rest of the function definition
     parserConsume(p, TOK_L_PARENTHESES, NL_OPTIONAL);
+    isNewline(p);
     parserConsume(p, TOK_R_PARENTHESES, NL_FORBIDDEN);
     parserConsume(p, TOK_COLON, NL_FORBIDDEN);
     mainFunc->data.func.hasRetType = true;
@@ -236,7 +238,6 @@ ASTNode* parseStatementList(Parser* p){
             continue;
         }
         ListAdd(&block->data.block.stmts, parseStatement(p));
-        // parseStatement(p);
     }
     return block;
 }
@@ -735,9 +736,9 @@ int getPrecedenceIndex(tokenType type){
 bool isOperator(tokenType type){
     switch (type){
         case TOK_PLUS: case TOK_MINUS: case TOK_MUL:
-        case TOK_DIV: case TOK_LT: case TOK_LE:
-        case TOK_GT: case TOK_GE: case TOK_EQ:
-        case TOK_NEQ: case TOK_AND: case TOK_OR:
+        case TOK_DIV:  case TOK_LT:    case TOK_LE:
+        case TOK_GT:   case TOK_GE:    case TOK_EQ:
+        case TOK_NEQ:  case TOK_AND:   case TOK_OR:
             return true;
         default:
             return false;
@@ -755,7 +756,7 @@ void reduceRule(Stack* stack){
     if (stack->top >= 0 && stack->items[stack->top].type == shift){
         pop(stack);
     }
-    //if 1 item was popped, can only be 'i' : E -> i
+    // if 1 item was popped, can only be 'i' : E -> i
     if (count == 1){
         StackItem item = items[0];
         if (item.tokenType == TOK_ID || item.tokenType == TOK_INT || 
@@ -803,7 +804,6 @@ void reduceRule(Stack* stack){
         } else if (item3.type == nonTerminal && 
                 item2.tokenType == TOK_DOT && 
                 item1.tokenType == TOK_ID){
-                    // toto nvm ci sa '.' bere ako bin operator
                     ASTNode* binNode = nodeNew(nodeBinOp, 0, 0);
                     binNode->data.bin.op = item2.tokenType;
                     binNode->data.bin.left = item3.node;

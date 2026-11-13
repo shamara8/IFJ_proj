@@ -11,9 +11,9 @@
  * @brief Enum used to determine the type of item on the stack
  */
 typedef enum{
-    terminal, /**< The item ia a terminal */
-    nonTerminal, /**< The item is a non terminal */
-    shift /**< The item a is a shift operator ('<') */
+    terminal,       /**< The item ia a terminal */
+    nonTerminal,    /**< The item is a non terminal */
+    shift           /**< The item a is a shift operator ('<') */
 } itemType;
 
 /**
@@ -30,8 +30,8 @@ typedef struct StackItem{
  */
 typedef struct Stack{
     StackItem items[STACK_MAX_SIZE]; /**< An array of all the items */
-    int top; /**< Number to define the top, -1 if empty */
-    int size; /**< Current size of the stack */
+    int top;    /**< Number to define the top, -1 if empty */
+    int size;   /**< Current size of the stack */
 } Stack;
 
 /**
