@@ -7,6 +7,7 @@
 #include "parser.h"
 
 Token tokIgnore = {TOK_IGNORE};
+bool fileIndented = false;
 
 //precedence table init
 const char precedenceTable[countOfInd][countOfInd] = {
@@ -38,6 +39,10 @@ void parserInit(Parser *p, Scanner *s, nlRule rule)
 void prologCheck(Parser* p){
     while (p->currentToken.type == TOK_NEWLINE){
         parserAdvance(p, NL_OPTIONAL);
+    }
+    if (p->currentToken.type == TOK_INDENT){
+        parserConsume(p, TOK_INDENT, NL_OPTIONAL);
+        fileIndented = true;
     }
     parserConsume(p, TOK_KW_IMPORT, NL_FORBIDDEN);
     parserConsume(p, TOK_KW_IFJ26, NL_REQUIRED);
@@ -83,6 +88,9 @@ ASTNode* parseProgram(Parser* p){
     // the program has to start with 'import "ifj26.*"'
     prologCheck(p);
     parseGlobalElementList(p, programNode);
+    if (fileIndented){
+        parserConsume(p, TOK_DEDENT, NL_OPTIONAL);
+    }
     parserConsume(p, TOK_EOF, NL_FORBIDDEN);
     return programNode;
 }

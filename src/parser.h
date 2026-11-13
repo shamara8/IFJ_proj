@@ -16,6 +16,16 @@ typedef struct {
     bool hasMainFunc; /**< true if the program already has a main func, false otherwise */
 } Parser;
 
+/**
+ * @brief Boolean to check if the file starts at an indent
+ */
+bool fileIndented;
+
+/**
+ * @brief Temprorary token used to check is nextToken in parser is empty or not
+ */
+Token tokIgnore;
+
 /** **************************
  * Parser main functionality
  ************************** */
