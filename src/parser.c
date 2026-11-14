@@ -84,6 +84,24 @@ void parserFree(Parser *p)
     }
 }
 
+// Check if token is really an identifier
+static void requireId(Parser* p){
+    if (p->currentToken.type != TOK_ID){
+        fprintf(stderr, "Syntax err on line %d, col %d: expected identifier.\n",
+                p->currentToken.pos.line, p->currentToken.pos.col);
+        exit(2);
+    }
+}
+
+// Napr ked po newline od funkcie mame este newline od komentara
+static void consumeBlockStart(Parser* p){
+    parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
+    while (p->currentToken.type == TOK_NEWLINE){   // preskoč extra NEWLINE od komentára
+        parserAdvance(p, NL_OPTIONAL);
+    }
+    parserConsume(p, TOK_INDENT, NL_OPTIONAL);
+}
+
 ASTNode* parseProgram(Parser* p){
     ASTNode* programNode = nodeNew(nodeProgram, p->currentToken.pos.line, p->currentToken.pos.col);
     // the program has to start with 'import "ifj26.*"'
@@ -122,7 +140,8 @@ void parseGlobalElementList(Parser* p, ASTNode* programNode){
     } else if (p->currentToken.type == TOK_KW_MAIN){
         ListAdd(&programNode->data.program.funcs ,parseMain(p));
         parseGlobalElementList(p, programNode);
-    } else if (p->currentToken.type == TOK_EOF){
+    } else if (p->currentToken.type == TOK_EOF ||
+           (fileIndented && p->currentToken.type == TOK_DEDENT)){
         return;
     } else {
         fprintf(stderr, "Syntax err on line %d, col %d: Expected function definition or EOF.\n", 
@@ -140,6 +159,7 @@ ASTNode* parseMain(Parser* p){
     /*
     * treba free keby nieco zle to potom do jednej funckie
     */
+    requireId(p);
     mainFunc->data.func.name = strdup(p->currentToken.value.str);
     parserConsume(p, TOK_ID, NL_FORBIDDEN);
     //parsing the rest of the function definition
@@ -160,6 +180,7 @@ ASTNode* parseFunction(Parser* p, nlRule rule){
     ASTNode* funcNode = nodeNew(nodeFunction, p->currentToken.pos.line, p->currentToken.pos.col);
     funcNode->data.func.isMain = false;
     parserConsume(p, TOK_KW_DEF, NL_FORBIDDEN);
+    requireId(p);
     funcNode->data.func.name = strdup(p->currentToken.value.str);
     parserConsume(p, TOK_ID, NL_FORBIDDEN);
     parserConsume(p, TOK_L_PARENTHESES, NL_OPTIONAL);
@@ -187,6 +208,7 @@ dataType parseFunctionReturnType(Parser* p){
 void parseParamList(Parser* p, ASTNode* funcNode){
     isNewline(p);
     ASTNode* param = nodeNew(nodeIdent, p->currentToken.pos.line, p->currentToken.pos.col);
+    requireId(p);
     param->data.ident.name = strdup(p->currentToken.value.str);
     parserConsume(p, TOK_ID, NL_OPTIONAL);
     isNewline(p);
@@ -204,6 +226,7 @@ void parseParamNext(Parser* p, ASTNode* funcNode){
     isNewline(p);
     if (p->currentToken.type == TOK_R_PARENTHESES && p->currentToken.pos.line > commaLine) return;
     ASTNode* param = nodeNew(nodeIdent, p->currentToken.pos.line, p->currentToken.pos.col);
+    requireId(p);
     param->data.ident.name = strdup(p->currentToken.value.str);
     parserConsume(p, TOK_ID, NL_OPTIONAL);
     isNewline(p);
@@ -217,8 +240,9 @@ void parseParamNext(Parser* p, ASTNode* funcNode){
 ASTNode* parseFunctionBody(Parser* p){
     //functions can be multiline
     if (p->currentToken.type == TOK_NEWLINE){
-        parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
-        parserConsume(p, TOK_INDENT, NL_OPTIONAL);
+        //parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
+        consumeBlockStart(p);
+        //parserConsume(p, TOK_INDENT, NL_OPTIONAL);
         ASTNode* block = parseStatementList(p);
         // parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
         parserConsume(p, TOK_DEDENT, NL_OPTIONAL);
@@ -304,8 +328,9 @@ ASTNode* parseElseBody(Parser* p){
 ASTNode* parseExpBlock(Parser* p){
     // the expression block contains multiple statements or is on a new line
     if (p->currentToken.type == TOK_NEWLINE){
-        parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
-        parserConsume(p, TOK_INDENT, NL_OPTIONAL);
+        //parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
+        //parserConsume(p, TOK_INDENT, NL_OPTIONAL);
+        consumeBlockStart(p);
         ASTNode* block = parseStatementList(p);
         parserConsume(p, TOK_DEDENT, NL_OPTIONAL);
         return block;
@@ -326,8 +351,9 @@ ASTNode* parseWhile(Parser* p){
 
 ASTNode* parseWhileBody(Parser* p){
     if (p->currentToken.type == TOK_NEWLINE){
-        parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
-        parserConsume(p, TOK_INDENT, NL_OPTIONAL);
+        //parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
+        //parserConsume(p, TOK_INDENT, NL_OPTIONAL);
+        consumeBlockStart(p);
         ASTNode* block = parseStatementList(p);
         parserConsume(p, TOK_DEDENT, NL_OPTIONAL);
         return block;
@@ -365,6 +391,7 @@ void parseForControl(Parser* p, ASTNode* block){
 }
 
 void parseGenerator(Parser* p, ASTNode* block){
+    requireId(p);
     block->data.forn.var = strdup(p->currentToken.value.str);
     parserConsume(p, TOK_ID, NL_FORBIDDEN);
     parserConsume(p, TOK_FOR_ASSIGN, NL_FORBIDDEN);
@@ -412,8 +439,9 @@ void parseGuards(Parser* p, ASTNode* block){
 ASTNode* parseForBody(Parser* p){
     // either it's a multiple line for loop
     if (p->currentToken.type == TOK_NEWLINE){
-        parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
-        parserConsume(p, TOK_INDENT, NL_OPTIONAL);
+        //parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
+        //parserConsume(p, TOK_INDENT, NL_OPTIONAL);
+        consumeBlockStart(p);
         ASTNode* block = parseStatementList(p);
         parserConsume(p, TOK_DEDENT, NL_OPTIONAL);
         return block;
@@ -425,13 +453,15 @@ ASTNode* parseForBody(Parser* p){
 
 ASTNode* parseReturnStatement(Parser* p){
     ASTNode* block = nodeNew(nodeReturn, p->currentToken.pos.line, p->currentToken.pos.col);
-    parserConsume(p, TOK_KW_RETURN, NL_FORBIDDEN);
+    parserConsume(p, TOK_KW_RETURN, NL_OPTIONAL);
     block->data.ret.value = parseReturnValue(p);
     return block;
 }
 
 ASTNode* parseReturnValue(Parser* p){
-    if (p->currentToken.type == TOK_NEWLINE){
+    if (p->currentToken.type == TOK_NEWLINE ||
+        p->currentToken.type == TOK_SEMICOLON || 
+        p->currentToken.type == TOK_DEDENT){
         return NULL;
     } else {
         return parseExpression(p, NL_REQUIRED);
@@ -664,7 +694,7 @@ ASTNode* parseExpression(Parser* p, nlRule rule){
             } else if (curr == TOK_STRING){
                 termNode = nodeNew(nodeLiteral, linePos, colPos);
                 termNode->exprType = typeString;
-                termNode->data.lit.strVal = p->currentToken.value.str;
+                termNode->data.lit.strVal = strdup(p->currentToken.value.str);
             } else if (curr == TOK_KW_TRUE || curr == TOK_KW_FALSE){
                 termNode = nodeNew(nodeLiteral, linePos, colPos);
                 termNode->exprType = typeBool;

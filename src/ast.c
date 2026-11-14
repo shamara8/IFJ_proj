@@ -90,19 +90,20 @@ void NodeFree(ASTNode *n)
 }
 
 int ListAdd(NodeList* l, ASTNode* n){
-    // if the list is full increase capacity
-    int newCap = (l->capacity == 0) ? 4 : l->capacity * 2;
-    l->capacity = newCap;
-    // assign the new capacity
-    l->items = realloc(l->items, newCap * sizeof(ASTNode*));
-    if (l->items == NULL){
-        fprintf(stderr, "Error, memory allocation failed\n");
-        exit(99);
+    // zvacsi kapacitu len ked je zoznam plny
+    if (l->count >= l->capacity){
+        int newCap = (l->capacity == 0) ? 4 : l->capacity * 2;
+        ASTNode **tmp = realloc(l->items, newCap * sizeof(ASTNode*));
+        if (tmp == NULL){
+            fprintf(stderr, "Error, memory allocation failed\n");
+            exit(99);
+        }
+        l->items = tmp;
+        l->capacity = newCap;
     }
-    // put the new item on the end
     l->items[l->count] = n;
     l->count++;
-    return 0; // nvm ci dobre
+    return 0;
 }
 
 void ListFree(NodeList* l){
