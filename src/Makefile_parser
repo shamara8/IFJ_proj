@@ -6,6 +6,9 @@
 #   mingw32-make clean
 # Na Linuxe staci "make" namiesto "mingw32-make".
 
+# Test je AI generated, pouzite len na overenie funkcionality
+# Neni zarucena spravnost, prompt: make test 
+
 CC     ?= gcc
 CFLAGS  = -std=gnu11 -Wall -Wextra -g
 ifeq ($(SAN),1)

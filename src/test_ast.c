@@ -11,6 +11,10 @@
  *   gcc -std=gnu11 -Wall -Wextra -g test_ast.c ast.c -o test_ast.exe; if ($?) { .\test_ast.exe }
  * Jeden test:  .\test_ast.exe test_ListAdd_first
  */
+
+// Test je AI generated, pouzite len na overenie funkcionality
+// Neni zarucena spravnost, prompt: make test 
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

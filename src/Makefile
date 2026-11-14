@@ -5,6 +5,9 @@
 #                             vacsinou nie na Windows MinGW)
 #   make clean
 
+# Test je AI generated, pouzite len na overenie funkcionality
+# Neni zarucena spravnost, prompt: make test 
+
 CC     ?= gcc
 CFLAGS  = -std=gnu11 -Wall -Wextra -g
 ifeq ($(SAN),1)

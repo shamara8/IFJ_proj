@@ -16,6 +16,10 @@
  * Jeden test:            .\test_parser.exe string_literal
  * Zoznam testov:         .\test_parser.exe --list
  */
+
+// Test je AI generated, pouzite len na overenie funkcionality
+// Neni zarucena spravnost, prompt: make test 
+
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>

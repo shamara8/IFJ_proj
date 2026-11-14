@@ -1,3 +1,5 @@
+// Test je AI generated, pouzite len na overenie funkcionality
+// Neni zarucena spravnost, prompt: make test 
 
 /* ---- struktura programu ---- */
 {"empty_program_only_prolog", IMP, "(program)"},
