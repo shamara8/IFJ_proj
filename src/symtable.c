@@ -106,12 +106,12 @@ tableItem* tableSearch(symtable* table, const char* key){
 
 tableItem* tableSearchScope(symtable* table, const char* key){
     if (table == NULL || key == NULL) return NULL;
-    tableItem* item = tableSearchScope(table->parent, key);
+    tableItem* item = tableSearch(table, key);
     if (item != NULL) return item;
     if (table->parent != NULL){
         return tableSearchScope(table->parent, key);
     }
-    return tableSearch(table, key);
+    return NULL;
 }
 
 void tableInsert(symtable* table, const char* key, SymbolData* data){

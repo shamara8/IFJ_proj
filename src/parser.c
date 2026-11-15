@@ -430,9 +430,9 @@ void parseGuards(Parser* p, ASTNode* block){
     ListAdd(&block->data.forn.guards, parseExpression(p, NL_REQUIRED));
     if (p->currentToken.type == TOK_NEWLINE){
         parserConsume(p, TOK_NEWLINE, NL_OPTIONAL);
-        if (p->currentToken.type == TOK_KW_IF){
-            parseGuards(p, block);
-        }
+    }
+    if (p->currentToken.type == TOK_KW_IF){
+        parseGuards(p, block);
     }
 }
 

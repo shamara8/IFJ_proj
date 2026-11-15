@@ -374,6 +374,14 @@ dataType checkStmt(ASTNode* statement){
                     exit(6);
                 }
             }
+            if (statement->data.ifn.elseB != NULL){
+                if (thenType == elseType){
+                    return thenType;
+                } else if ((thenType == typeInt && elseType == typeDouble) 
+                        || (thenType == typeDouble && elseType == typeInt)){
+                    return typeDouble;
+                }
+            }
             return typeUnit;
         }
         case nodeWhile: {
@@ -490,6 +498,11 @@ dataType checkExpr(ASTNode* expr){
             if (!item || item->data->symbolType != symbolFunc){
                 fprintf(stderr, "Error, not a function\n");
                 exit(3);
+            }
+            if (currentFunction != NULL && !currentFunction->data.func.hasRetType &&
+                strcmp(expr->data.call.name, currentFunction->data.func.name) == 0){
+                fprintf(stderr, "Error, recursive function must have an explicit return type\n");
+                exit(6);
             }
             // if the arguments used in the call don't match exit
             if (expr->data.call.args.count != item->data->funcData.paramCount){

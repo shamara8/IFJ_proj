@@ -30,12 +30,12 @@ typedef struct SymbolData{
     symbolType symbolType; /**< Symbol type (variable/function)*/
     dataType dataType; /**< Data type of the variable/function*/
     union {
-        struct funcData{
+        struct {
             int paramCount;
             dataType* paramType;
             //more later
         } funcData;
-        struct varData{
+        struct {
             bool isMutable;
         } varData;
     };
