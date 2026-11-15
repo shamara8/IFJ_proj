@@ -53,3 +53,11 @@ dkms.conf
 
 # debug information files
 *.dwo
+
+# Notes
+notes.txt
+
+.vscode
+.cache
+
+build

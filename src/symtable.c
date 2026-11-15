@@ -106,14 +106,15 @@ tableItem* tableSearch(symtable* table, const char* key){
 
 tableItem* tableSearchScope(symtable* table, const char* key){
     if (table == NULL || key == NULL) return NULL;
+    tableItem* item = tableSearch(table, key);
+    if (item != NULL) return item;
     if (table->parent != NULL){
-        tableItem* item = tableSearchScope(table->parent, key);
-        if (item != NULL) return item;
+        return tableSearchScope(table->parent, key);
     }
-    return tableSearch(table, key);
+    return NULL;
 }
 
-void tableInsert(symtable* table, const char* key, symbolData* data){
+void tableInsert(symtable* table, const char* key, SymbolData* data){
     /** if the key is already anywhere in the table nothing happens */
     if (tableSearch(table, key) != NULL){
         return;
