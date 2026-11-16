@@ -1,3 +1,5 @@
+#include <stdbool.h>
+
 /**
  * @brief Enum used to declare the operand type
  */
@@ -7,9 +9,8 @@ typedef enum {
     OP_FLOAT,       /**< Float operand */
     OP_STRING,      /**< String operand */
     OP_BOOL,        /**< Boolean operand */
-    OP_LABEL,       /**< Label operand */
     OP_NIL,         /**< Nil operand */
-    OP_lABEL,       /**< Label operand (JUMP, CALL...) */
+    OP_LABEL,       /**< Label operand (JUMP, CALL...) */
     OP_TYPE,        
     OP_NONE,        /**< No operand */
 } OperandType;
@@ -21,7 +22,7 @@ typedef struct {
     OperandType type;
     union {
         char* name;         /**< Variable name (OP_VAR, OP_INT...) */
-        long intValue;      /**< Integer value */
+        long long intValue; /**< Integer value */
         double floatValue;  /**< Float value */
         char* stringValue;  /**< String value */
         bool boolValue;     /**< Boolean value */
@@ -91,4 +92,79 @@ void InstructionListAdd(InstructionList* list, Instruction inst);
  * @param list Pointer to the InstructionList structure to free
  */
 void InstructionListFree(InstructionList *list);
+
+/**
+ * Codegen structure used as a main data structure for code generation. It contains an InstructiionList, label count and variable count and a function name
+ */
+typedef struct {
+    InstructionList list;
+    int labelCount;
+    int varCount;
+    char *function;
+} Codegen;
+
+/**
+ * @brief Constructor for the Codegen structure
+ */
+Codegen *codegenCtor(void);
+
+/**
+ * @brief Destructor for the codegen structure
+ * 
+ * @param codegen Pointer to the Codegen structure that is going to be destroyed
+ */
+void codegenDtor(Codegen *codegen);
+
+/**
+ * @brief Function to append an instruction to the codegen's nstruction list
+ * 
+ * @param codegen Pointer to the Codegen structure
+ * @param type Type of the instruction to append
+ */
+void append(Codegen *codegen, Instruction inst);
+
+/**
+ * @brief Function to create an operand of type variable (OP_VAR)
+ */
+Operand opVar(char *name);
+
+/**
+ * @brief Function to create an operand of type integer (OP_INT)
+ */
+Operand opInt(long long val);
+
+/**
+ * @brief Function to create an operand of type float (OP_FLOAT)
+ */
+Operand opFloat(double val);
+
+/**
+ * @brief Function to create an operand of type string (OP_STRING)
+ */
+Operand opString(char *val);
+
+/**
+ * @brief Function to create an operand of type boolean (OP_BOOL)
+ */
+Operand opBool(bool val);
+
+/**
+ * @brief Function to create an operand of type nil (OP_NIL)
+ */
+Operand opNil(void);
+
+/**
+ * @brief Function to create an operand of type label (OP_LABEL)
+ */
+Operand opLabel(char *name);
+
+/**
+ * @brief Function to create an operand of type type (OP_TYPE)
+ */
+Operand opType(char *typeName);
+
+/**
+ * @brief Function to create an operand of type none (OP_NONE)
+ */
+Operand opNone(void);
 
