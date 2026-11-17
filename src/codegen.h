@@ -22,7 +22,7 @@ typedef enum {
 typedef struct {
     OperandType type;
     union {
-        char* name;         /**< Variable name (OP_VAR, OP_INT...) */
+        char* name;         /**< Variable name */
         long long intValue; /**< Integer value */
         double floatValue;  /**< Float value */
         char* stringValue;  /**< String value */

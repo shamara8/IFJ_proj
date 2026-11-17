@@ -3,6 +3,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define DEFAULT_SIZE 128
+
 void InstructionListInit(InstructionList* list) {
     list->count = 0;
     list->capacity = 64;
@@ -58,7 +60,7 @@ void append(Codegen *codegen, Instruction inst) {
 Operand opVar(char *name) {
     Operand o;
     o.type = OP_VAR;
-    o.value.name = name;
+    o.value.name = strdup(name);
     return o;
 }
 
@@ -79,7 +81,7 @@ Operand opFloat(double value) {
 Operand opString(char *value) {
     Operand o;
     o.type = OP_STRING;
-    o.value.stringValue = value;
+    o.value.stringValue = strdup(value);
     return o;
 }
 
@@ -99,14 +101,14 @@ Operand opNil(void) {
 Operand opLabel(char *name) {
     Operand o;
     o.type = OP_LABEL;
-    o.value.name = name;
+    o.value.name = strdup(name);
     return o;
 }
 
 Operand opType(char *type) {
     Operand o;
     o.type = OP_TYPE;
-    o.value.stringValue = type;
+    o.value.stringValue = strdup(type);
     return o;
 }
 
@@ -126,6 +128,12 @@ void fillInstruction(Codegen *codegen, InstructionType type, Operand dst, Operan
     append(codegen, inst);
 }
 
+Operand tempVar(Codegen *codegen) {
+    char tmp[DEFAULT_SIZE];
+    sprintf(tmp, "LF@$tmp%d", codegen->varCount++);
+    return opVar(tmp);
+}
+
 void genCode(Codegen *codegen, ASTNode *root) {
     Instruction inst;
 
@@ -142,7 +150,7 @@ void genCode(Codegen *codegen, ASTNode *root) {
 
             //Reset variable count and set the current function name
             codegen->varCount = 0;
-            codegen->function = function->data.func.name;
+            // codegen->function = function->data.func.name;
             if (function->data.func.body != NULL) genStatement(codegen, function->data.func.body);
 
             //Pop the frame and exit the program
@@ -154,7 +162,7 @@ void genCode(Codegen *codegen, ASTNode *root) {
     for (int i = 0; i < root->data.program.funcs.count; i++) {
         ASTNode *function = root->data.program.funcs.items[i];
 
-        char label[128];
+        char label[DEFAULT_SIZE];
         if (function->data.func.isMain) {
             continue;
         }
@@ -165,7 +173,7 @@ void genCode(Codegen *codegen, ASTNode *root) {
             fillInstruction(codegen, INST_PUSHFRAME, opNone(), opNone(), opNone());
 
             codegen->varCount = 0;
-            codegen->function = function->data.func.name;
+            // codegen->function = function->data.func.name;
 
             //If the function has return type, create a variable for the return value
             if (function->data.func.hasRetType) {
@@ -174,9 +182,9 @@ void genCode(Codegen *codegen, ASTNode *root) {
             // For every parameter of the function, create a variable
             for (int p = 0; p < function->data.func.params.count; p++) {
                 ASTNode *param = function->data.func.params.items[p];
-                char paramName[128];
-                char paramSlot[128];
-                sprintf(paramName, "LF@%s", param->data.var.name);
+                char paramName[DEFAULT_SIZE];
+                char paramSlot[DEFAULT_SIZE];
+                sprintf(paramName, "LF@%s", param->data.ident.name);
                 sprintf(paramSlot, "LF@$%d", p);
 
                 fillInstruction(codegen, INST_DEFVAR, opVar(paramName), opNone(), opNone());
@@ -195,3 +203,85 @@ void genCode(Codegen *codegen, ASTNode *root) {
     }
 }
 
+// Helper function to generate code for statements
+void genStatement(Codegen *codegen, ASTNode *node) {
+    char varName[DEFAULT_SIZE];
+
+    if (node == NULL) return;
+
+    switch (node->type) {
+        case nodeBlock:
+            // For each statement in the block, generate code for it
+            for (int i = 0; i < node->data.block.stmts.count; i++) {
+                genStatement(codegen, node->data.block.stmts.items[i]);
+            }
+            break;
+        case nodeVar:
+            //Create a variable in the locl frame
+            sprintf(varName, "LF@%s", node->data.var.name);
+            fillInstruction(codegen, INST_DEFVAR, opVar(varName), opNone(), opNone());
+
+            // If the variable has an initial value, generate code for it and assign it to the variable
+            if (node->data.var.init != NULL) {
+                Operand initResult = genExpression(codegen, node->data.var.init);
+                fillInstruction(codegen, INST_MOVE, opVar(varName), initResult, opNone());
+            }
+            break;
+        case nodeAssign:
+            //Generate code for the expression right side (x = 4)
+            sprintf(varName, "LF@%s", node->data.assign.name);
+            Operand assignResult = genExpression(codegen, node->data.assign.value);
+            fillInstruction(codegen, INST_MOVE, opVar(varName), assignResult, opNone());
+            break;
+        case nodeIf:
+            
+        default:
+            genExpression(codegen, node);
+            break;
+    }
+}
+
+Operand genExpression(Codegen *codegen, ASTNode *node) {
+    if (node == NULL) return opNone();
+    
+    switch (node->type) {
+    case nodeLiteral: {
+        Operand tmp = tempVar(codegen);
+        fillInstruction(codegen, INST_DEFVAR, tmp, opNone(), opNone());
+
+        Operand literal;
+        switch (node->exprType)
+        {
+        case typeInt:
+            literal = opInt(node->data.lit.intVal);
+            break;
+        case typeDouble:
+            literal = opFloat(node->data.lit.doubleVal);
+            break;
+        case typeBool:
+            literal = opBool(node->data.lit.boolVal);
+            break;
+        case typeString:
+            literal = opString(node->data.lit.strVal);
+            break;
+        default:
+            literal = opNil();
+            break;
+        }
+
+        fillInstruction(codegen, INST_MOVE, tmp, literal, opNone());
+        return tmp;
+    }
+    
+    case nodeIdent: {   
+        char varName[DEFAULT_SIZE];
+        sprintf(varName, "LF@%s", node->data.ident.name);
+        return opVar(varName);
+    }
+    default:
+        return opNone();
+    }
+}
+
+
+//TODO: CHECK DEFAULTSIZE STATIC ARRAYS FOR LONGER NAMES OF FUNCS
