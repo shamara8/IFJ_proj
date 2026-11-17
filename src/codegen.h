@@ -1,4 +1,5 @@
 #include <stdbool.h>
+#include "ast.h"
 
 /**
  * @brief Enum used to declare the operand type
@@ -40,8 +41,8 @@ typedef enum {
     INST_LTS, INST_GTS, INST_EQS,
     INST_AND, INST_OR, INST_NOT,
     INST_ADDS, INST_ORS, INST_NOTS,
-    INST_INT2FLOAT, INST_FLOAT2INT, INST_INT2CHAR, INST_STRI2UNT, INST_FLOAT2STR, INST_INT2STR,
-    INST_INT2FLOATS, INST_FLOAT2INTS, INST_INT2CHARS, INST_STRI2UNTS, INST_FLOAT2STRS, INST_INT2STRS,
+    INST_INT2FLOAT, INST_FLOAT2INT, INST_INT2CHAR, INST_STRI2INT, INST_FLOAT2STR, INST_INT2STR,
+    INST_INT2FLOATS, INST_FLOAT2INTS, INST_INT2CHARS, INST_STRI2INTS, INST_FLOAT2STRS, INST_INT2STRS,
     INST_READ, INST_WRITE, INST_CONCAT, INST_STRLEN, INST_GETCHAR, INST_SETCHAR,
     INST_NEWARRAY, INST_ARRAYGET, INST_ARRAYSET,
     INST_TYPE, INST_ISINT,
@@ -167,4 +168,40 @@ Operand opType(char *typeName);
  * @brief Function to create an operand of type none (OP_NONE)
  */
 Operand opNone(void);
+
+/**
+ * @brief Function that generates code for a program and fills the InstructionList of the codegen structure
+ * 
+ * @param codegen Pointer to the codegen structure
+ * @param root Pointer to the root of the AST
+ */
+void genCode(Codegen *codegen, ASTNode *root);
+
+/**
+ * @brief Function that generates code for a statement and fills the InstructionList of the codegen structure
+ * 
+ * @param codegen Pointer to the codegen structure
+ * @param node Pointer to the statement node in the AST
+ */
+void genStatement(Codegen *codegen, ASTNode *node);
+
+/**
+ * @brief Function that generates code for an expression and fills the InstructionList of the codegen structure
+ * 
+ * @param codegen Pointer to the codegen structure
+ * @param node Pointer to the expression node in the AST
+ * @return Operand as a result of the expression
+ */
+Operand genExpression(Codegen *codegen, ASTNode *node);
+
+/**
+ * @brief Helper function that fills an instruction and appends it to the InstructionList of the codegen structure
+ * 
+ * @param codegen Pointer to the codegen structure
+ * @param type Type of the instruction to fill
+ * @param dst Destination operand
+ * @param src1 First source operand
+ * @param src2 Second source operand
+ */
+void fillInstruction(Codegen *codegen, InstructionType type, Operand dst, Operand src1, Operand src2);
 

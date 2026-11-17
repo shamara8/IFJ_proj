@@ -1,6 +1,7 @@
 #include "codegen.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 void InstructionListInit(InstructionList* list) {
     list->count = 0;
@@ -105,7 +106,7 @@ Operand opLabel(char *name) {
 Operand opType(char *type) {
     Operand o;
     o.type = OP_TYPE;
-    o.value.name = type;
+    o.value.stringValue = type;
     return o;
 }
 
@@ -113,5 +114,84 @@ Operand opNone(void) {
     Operand o;
     o.type = OP_NONE;
     return o;
+}
+
+void fillInstruction(Codegen *codegen, InstructionType type, Operand dst, Operand src1, Operand src2) {
+    Instruction inst;
+
+    inst.type = type;
+    inst.dst = dst;
+    inst.src1 = src1;
+    inst.src2 = src2;
+    append(codegen, inst);
+}
+
+void genCode(Codegen *codegen, ASTNode *root) {
+    Instruction inst;
+
+    for (int i = 0; i < root->data.program.funcs.count; i++) {
+        ASTNode *function = root->data.program.funcs.items[i];
+
+        if (function->data.func.isMain) {
+            //If the function is main, create a label
+            fillInstruction(codegen, INST_LABEL, opLabel("$main"), opNone(), opNone());
+
+            //Create new frame and push on the stack
+            fillInstruction(codegen, INST_CREATEFRAME, opNone(), opNone(), opNone());
+            fillInstruction(codegen, INST_PUSHFRAME, opNone(), opNone(), opNone());
+
+            //Reset variable count and set the current function name
+            codegen->varCount = 0;
+            codegen->function = function->data.func.name;
+            if (function->data.func.body != NULL) genStatement(codegen, function->data.func.body);
+
+            //Pop the frame and exit the program
+            fillInstruction(codegen, INST_POPFRAME, opNone(), opNone(), opNone());
+            fillInstruction(codegen, INST_EXIT, opInt(0), opNone(), opNone());
+        }
+    }
+
+    for (int i = 0; i < root->data.program.funcs.count; i++) {
+        ASTNode *function = root->data.program.funcs.items[i];
+
+        char label[128];
+        if (function->data.func.isMain) {
+            continue;
+        }
+        //For every other function than main, create label and push frame
+        else {
+            sprintf(label, "$%s", function->data.func.name);
+            fillInstruction(codegen, INST_LABEL, opLabel(label), opNone(), opNone());
+            fillInstruction(codegen, INST_PUSHFRAME, opNone(), opNone(), opNone());
+
+            codegen->varCount = 0;
+            codegen->function = function->data.func.name;
+
+            //If the function has return type, create a variable for the return value
+            if (function->data.func.hasRetType) {
+                fillInstruction(codegen, INST_DEFVAR, opVar("LF@$retval"), opNone(), opNone());
+            }
+            // For every parameter of the function, create a variable
+            for (int p = 0; p < function->data.func.params.count; p++) {
+                ASTNode *param = function->data.func.params.items[p];
+                char paramName[128];
+                char paramSlot[128];
+                sprintf(paramName, "LF@%s", param->data.var.name);
+                sprintf(paramSlot, "LF@$%d", p);
+
+                fillInstruction(codegen, INST_DEFVAR, opVar(paramName), opNone(), opNone());
+                fillInstruction(codegen, INST_MOVE, opVar(paramName), opVar(paramSlot), opNone());
+            }
+
+            // If the function has a body, generate code for it
+            if (function->data.func.body != NULL) {
+                genStatement(codegen, function->data.func.body);
+            }
+
+            // Pop the frame and return from the function
+            fillInstruction(codegen, INST_POPFRAME, opNone(), opNone(), opNone());
+            fillInstruction(codegen, INST_RETURN, opNone(), opNone(), opNone());
+        }
+    }
 }
 
