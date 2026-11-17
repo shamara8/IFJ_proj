@@ -378,6 +378,40 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
         }
         return tmp;
     }
+
+    //Generate code for a unary operation
+    case nodeUnOp: {
+        Operand op = genExpression(codegen, node->data.un.operand);
+        Operand tmp;
+
+        //Unary NOT operation
+        if (node->data.un.op == TOK_NOT) {
+            tmp = tempVar(codegen);
+            fillInstruction(codegen, INST_DEFVAR, tmp, opNone(), opNone());
+            fillInstruction(codegen, INST_NOT, tmp, op, opNone());
+        }
+        //Unary PLUS operation, just return the operand
+        else if (node->data.un.op == TOK_UNARY_PLUS) {
+            return op;
+        }
+        //Unary MINUS operation, create a temporary variable and subtract the operand from 0 based on its type
+        else if (node->data.un.op == TOK_UNARY_MINUS) {
+            tmp = tempVar(codegen);
+            fillInstruction(codegen, INST_DEFVAR, tmp, opNone(), opNone());
+            if (node->data.un.operand->exprType == typeInt) {
+                fillInstruction(codegen, INST_SUB, tmp, opInt(0), op);
+            }
+            else if (node->data.un.operand->exprType == typeDouble) {
+                fillInstruction(codegen, INST_SUB, tmp, opFloat(0.0), op);
+            }
+        }
+        //Return the operand if the unary operation is not recognized
+        else {
+            return op;
+        }
+        return tmp;
+    }
+
     default:
         return opNone();
     }
