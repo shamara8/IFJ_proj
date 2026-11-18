@@ -216,6 +216,7 @@ void genStatement(Codegen *codegen, ASTNode *node) {
                 genStatement(codegen, node->data.block.stmts.items[i]);
             }
             break;
+            
         case nodeVar:
             //Create a variable in the locl frame
             sprintf(varName, "LF@%s", node->data.var.name);
@@ -227,12 +228,14 @@ void genStatement(Codegen *codegen, ASTNode *node) {
                 fillInstruction(codegen, INST_MOVE, opVar(varName), initResult, opNone());
             }
             break;
+
         case nodeAssign:
             //Generate code for the expression right side (x = 4)
             sprintf(varName, "LF@%s", node->data.assign.name);
             Operand assignResult = genExpression(codegen, node->data.assign.value);
             fillInstruction(codegen, INST_MOVE, opVar(varName), assignResult, opNone());
             break;
+
         case nodeIf: {
             //Generate unique labels for the else and end of the if statement
             int ifId = codegen->labelCount++;
@@ -261,6 +264,7 @@ void genStatement(Codegen *codegen, ASTNode *node) {
             fillInstruction(codegen, INST_LABEL, ifEndOp, opNone(), opNone());
             break;
         }
+
         case nodeReturn: {
             //If the return statement has a value, generate code for it and move it to the return value variable
             if (node->data.ret.value != NULL) {
@@ -360,6 +364,7 @@ void genStatement(Codegen *codegen, ASTNode *node) {
             fillInstruction(codegen, INST_LABEL, whileEndOp, opNone(), opNone());
             break;
         }
+
         default:
             genExpression(codegen, node);
             break;
@@ -578,6 +583,40 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
         else {
             return opNone();
         }
+        return tmp;
+    }
+
+    case nodeIf: {
+        //Generate unique labels for the else and end of the if statement
+        int ifId = codegen->labelCount++;
+        char elseLabel[DEFAULT_SIZE];
+        char ifEndLabel[DEFAULT_SIZE];
+        sprintf(elseLabel, "$ifElse%d", ifId);
+        sprintf(ifEndLabel, "$ifEnd%d", ifId);
+        Operand elseLabelOp = opLabel(elseLabel);
+        Operand ifEndLabelOp = opLabel(ifEndLabel);
+
+        Operand tmp = tempVar(codegen);
+        fillInstruction(codegen, INST_DEFVAR, tmp, opNone(), opNone());
+
+        //Generate code for the condition expression and jump to else if false
+        Operand condResult = genExpression(codegen, node->data.ifn.cond);
+        fillInstruction(codegen, INST_JUMPIFEQ, elseLabelOp, condResult, opBool(false));
+
+        //Generate code for the then body and jump to end of if statement
+        Operand thenOp = genExpression(codegen, node->data.ifn.thenB);
+        fillInstruction(codegen, INST_MOVE, tmp, thenOp, opNone());
+        fillInstruction(codegen, INST_JUMP, ifEndLabelOp, opNone(), opNone());
+
+        //Generate code for the else body if it exists
+        fillInstruction(codegen, INST_LABEL, elseLabelOp, opNone(), opNone());
+        if (node->data.ifn.elseB != NULL) {
+            Operand elseOp = genExpression(codegen, node->data.ifn.elseB);
+            fillInstruction(codegen, INST_MOVE, tmp, elseOp, opNone());
+        }
+
+        //Create a label for the end of the if statement
+        fillInstruction(codegen, INST_LABEL, ifEndLabelOp, opNone(), opNone());
         return tmp;
     }
     default:
