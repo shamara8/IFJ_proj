@@ -412,6 +412,75 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
         return tmp;
     }
 
+    //Generate code for a binary operations
+    case nodeBinOp: {
+        Operand left = genExpression(codegen, node->data.bin.left);
+        Operand right = genExpression(codegen, node->data.bin.right);
+        Operand tmp = tempVar(codegen);
+        fillInstruction(codegen, INST_DEFVAR, tmp, opNone(), opNone());
+
+        //If it is binary plus, check the type
+        if (node->data.bin.op == TOK_PLUS) {
+            //If it is int or float, use instruction ADD
+            if (node->exprType == typeInt || node->exprType == typeDouble) {
+                fillInstruction(codegen, INST_ADD, tmp, left, right);
+            }
+            //If it is string use instruction CONCAT
+            else if (node->exprType == typeString) {
+                fillInstruction(codegen, INST_CONCAT, tmp, left, right);
+            }
+        }
+        else if (node->data.bin.op == TOK_MINUS) {
+            fillInstruction(codegen, INST_SUB, tmp, left, right);
+        }
+        else if (node->data.bin.op == TOK_MUL) {
+            fillInstruction(codegen, INST_MUL, tmp, left, right);
+        }
+        //If it is dividion, check type
+        else if (node->data.bin.op == TOK_DIV) {
+            //if the type is double, use DIV instruction, else use IDIV
+            if (node->exprType == typeDouble) {
+                fillInstruction(codegen, INST_DIV, tmp, left, right);
+            }
+            else {
+                fillInstruction(codegen, INST_IDIV, tmp, left, right);
+            }
+        }
+        else if (node->data.bin.op == TOK_LT) {
+            fillInstruction(codegen, INST_LT, tmp, left, right);
+        }
+        else if (node->data.bin.op == TOK_GT) {
+            fillInstruction(codegen, INST_GT, tmp, left, right);
+        }
+        else if (node->data.bin.op == TOK_EQ) {
+            fillInstruction(codegen, INST_EQ, tmp, left, right);
+        }
+        //No instruction for NEQ so first do EQ and then NOT which is the same thing as NEQ
+        else if (node->data.bin.op == TOK_NEQ) {
+            fillInstruction(codegen, INST_EQ, tmp, left, right);
+            fillInstruction(codegen, INST_NOT, tmp, tmp, opNone());
+        }
+        //No instruction for LE, do GT and NOT which has the same result
+        else if (node->data.bin.op == TOK_LE) {
+            fillInstruction(codegen, INST_GT, tmp, left, right);
+            fillInstruction(codegen, INST_NOT, tmp, tmp, opNone());
+        }
+        //No instruction for GE, do LT and NOT which has the same result
+        else if (node->data.bin.op == TOK_GE) {
+            fillInstruction(codegen, INST_LT, tmp, left, right);
+            fillInstruction(codegen, INST_NOT, tmp, tmp, opNone());
+        }
+        else if (node->data.bin.op == TOK_AND) {
+            fillInstruction(codegen, INST_AND, tmp, left, right);
+        }
+        else if (node->data.bin.op == TOK_OR) {
+            fillInstruction(codegen, INST_OR, tmp, left, right);
+        }
+        else {
+            return tmp;
+        }
+        return tmp;
+    }
     default:
         return opNone();
     }
