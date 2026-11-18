@@ -269,6 +269,96 @@ void genStatement(Codegen *codegen, ASTNode *node) {
             }
             fillInstruction(codegen, INST_POPFRAME, opNone(), opNone(), opNone());
             fillInstruction(codegen, INST_RETURN, opNone(), opNone(), opNone());
+            break;
+        }
+
+        //Generate code for a for loop
+        case nodeFor: {
+            //Create a variable for the iteration variable
+            char i[DEFAULT_SIZE];
+            sprintf(i, "LF@%s", node->data.forn.var);
+            Operand iOp = opVar(i);
+            fillInstruction(codegen, INST_DEFVAR, iOp, opNone(), opNone());
+            Operand from = genExpression(codegen, node->data.forn.from);
+            fillInstruction(codegen, INST_MOVE, iOp, from, opNone());
+            Operand to = genExpression(codegen, node->data.forn.to);
+
+            //If the loop has a custom step, generate code for it, else use a default of 1
+            Operand step;
+            if (node->data.forn.step != NULL) {
+                step = genExpression(codegen, node->data.forn.step);
+            }
+            else {
+                step = opInt(1);
+            }
+
+            //Generate unique labels for the start, end, and next iteration of the for loop
+            int forId = codegen->labelCount++;
+            char forStartLabel[DEFAULT_SIZE];
+            char forEndLabel[DEFAULT_SIZE];
+            char forNextLabel[DEFAULT_SIZE];
+            sprintf(forStartLabel, "$forStart%d", forId);
+            sprintf(forEndLabel, "$forEnd%d", forId);
+            sprintf(forNextLabel, "$forNext%d", forId);
+            Operand forStartOp = opLabel(forStartLabel);
+            Operand forEndOp = opLabel(forEndLabel);
+            Operand forNextOp = opLabel(forNextLabel);
+
+            //Start of the loop
+            fillInstruction(codegen, INST_LABEL, forStartOp, opNone(), opNone());
+            //Check if the loop is inclusive (to or until)
+            if (node->data.forn.isInclusive == true) {
+                Operand tmp = tempVar(codegen);
+                fillInstruction(codegen, INST_DEFVAR, tmp, opNone(), opNone());
+                //If iteration value is freater than the "to" value, jump to the end of the loop
+                fillInstruction(codegen, INST_GT, tmp, iOp, to);
+                fillInstruction(codegen, INST_JUMPIFEQ, forEndOp, tmp, opBool(true));
+            }
+            else if (node->data.forn.isInclusive == false) {
+                Operand tmp = tempVar(codegen);
+                fillInstruction(codegen, INST_DEFVAR, tmp, opNone(), opNone());
+                //If iteration value is greater or equal than the "to" value, jump to the end of the loop
+                fillInstruction(codegen, INST_LT, tmp, iOp, to);
+                fillInstruction(codegen, INST_JUMPIFEQ, forEndOp, tmp, opBool(false));
+            }
+
+            //Chcek for the guards, jump if some guard is false
+            for (int i = 0; i < node->data.forn.guards.count; i++) {
+                Operand guard = genExpression(codegen, node->data.forn.guards.items[i]);
+                fillInstruction(codegen, INST_JUMPIFEQ, forNextOp, guard, opBool(false));
+            }
+
+            //Generate code for the body of the loop, then jump to the next iteration and increment the iteration variable
+            genStatement(codegen, node->data.forn.body);
+            fillInstruction(codegen, INST_LABEL, forNextOp, opNone(), opNone());
+            fillInstruction(codegen, INST_ADD, iOp, iOp, step);
+            fillInstruction(codegen, INST_JUMP, forStartOp, opNone(), opNone());
+            //Create a label for the end of the loop
+            fillInstruction(codegen, INST_LABEL, forEndOp, opNone(), opNone());
+            break;
+        }
+
+        //Generate code for a while loop
+        case nodeWhile: {
+            //Generate unique labels for the start and the end of the while loop
+            int whileId = codegen->labelCount++;
+            char whileStartLabel[DEFAULT_SIZE];
+            char whileEndLabel[DEFAULT_SIZE];
+            sprintf(whileStartLabel, "$whileStart%d", whileId);
+            sprintf(whileEndLabel, "$whileEnd%d", whileId);
+            Operand whileStartOp = opLabel(whileStartLabel);
+            Operand whileEndOp = opLabel(whileEndLabel);
+
+            //Start of the loop, generate code for the condition and jump to the end if thecondition is false
+            fillInstruction(codegen, INST_LABEL, whileStartOp, opNone(), opNone());
+            Operand cond = genExpression(codegen, node->data.whilen.cond);
+            fillInstruction(codegen, INST_JUMPIFEQ, whileEndOp, cond, opBool(false));
+            //Generate code for the body of the loop, then jump back to the start of the loop
+            genStatement(codegen, node->data.whilen.body);
+            fillInstruction(codegen, INST_JUMP, whileStartOp, opNone(), opNone());
+            //Create a label for the end of the loop
+            fillInstruction(codegen, INST_LABEL, whileEndOp, opNone(), opNone());
+            break;
         }
         default:
             genExpression(codegen, node);
