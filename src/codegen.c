@@ -261,6 +261,15 @@ void genStatement(Codegen *codegen, ASTNode *node) {
             fillInstruction(codegen, INST_LABEL, ifEndOp, opNone(), opNone());
             break;
         }
+        case nodeReturn: {
+            //If the return statement has a value, generate code for it and move it to the return value variable
+            if (node->data.ret.value != NULL) {
+                Operand op = genExpression(codegen, node->data.ret.value);
+                fillInstruction(codegen, INST_MOVE, opVar("LF@$retval"), op, opNone());
+            }
+            fillInstruction(codegen, INST_POPFRAME, opNone(), opNone(), opNone());
+            fillInstruction(codegen, INST_RETURN, opNone(), opNone(), opNone());
+        }
         default:
             genExpression(codegen, node);
             break;
@@ -477,7 +486,7 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
             fillInstruction(codegen, INST_OR, tmp, left, right);
         }
         else {
-            return tmp;
+            return opNone();
         }
         return tmp;
     }
