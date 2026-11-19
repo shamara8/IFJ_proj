@@ -1,3 +1,6 @@
+#ifndef CODEGEN_H
+#define CODEGEN_H
+
 #include <stdbool.h>
 #include "ast.h"
 
@@ -15,20 +18,6 @@ typedef enum {
     OP_TYPE,        
     OP_NONE,        /**< No operand */
 } OperandType;
-
-/**
- * @brief Operand structure that holds data about operand
- */
-typedef struct {
-    OperandType type;
-    union {
-        char* name;         /**< Variable name */
-        long long intValue; /**< Integer value */
-        double floatValue;  /**< Float value */
-        char* stringValue;  /**< String value */
-        bool boolValue;     /**< Boolean value */
-    } value;
-} Operand;
 
 /**
  * @brief Enum used to declare the instruction type
@@ -53,6 +42,20 @@ typedef enum {
 } InstructionType;
 
 /**
+ * @brief Operand structure that holds data about operand
+ */
+typedef struct {
+    OperandType type;
+    union {
+        char* name;         /**< Variable name */
+        long long intValue; /**< Integer value */
+        double floatValue;  /**< Float value */
+        char* stringValue;  /**< String value */
+        bool boolValue;     /**< Boolean value */
+    } value;
+} Operand;
+
+/**
  * @brief Instruction structure that holds data about instruction
  */
 typedef struct {
@@ -62,6 +65,16 @@ typedef struct {
     Operand src2;           /**< Source 2 operand */
 } Instruction;
 
+/**
+ * @brief Codegen structure used as a main data structure for code generation. 
+ * It contains an InstructiionList, label count and variable count and a function name
+ */
+typedef struct {
+    InstructionList list;
+    int labelCount;
+    int varCount;
+    char *function;
+} Codegen;
 
 /**
  * @brief Data structure containing a list of instructions with count and capacity
@@ -71,6 +84,10 @@ typedef struct {
     int count;                  /**< Count of instructions */
     int capacity;               /**< Capacity of the instructions array */
 } InstructionList;
+
+typedef struct {
+
+} instructionAssign;
 
 /**
  * @brief Initialize an InstructionList structure
@@ -93,17 +110,6 @@ void InstructionListAdd(InstructionList* list, Instruction inst);
  * @param list Pointer to the InstructionList structure to free
  */
 void InstructionListFree(InstructionList *list);
-
-/**
- * @brief Codegen structure used as a main data structure for code generation. 
- * It contains an InstructiionList, label count and variable count and a function name
- */
-typedef struct {
-    InstructionList list;
-    int labelCount;
-    int varCount;
-    char *function;
-} Codegen;
 
 /**
  * @brief Constructor for the Codegen structure
@@ -206,3 +212,18 @@ Operand genExpression(Codegen *codegen, ASTNode *node);
  */
 void fillInstruction(Codegen *codegen, InstructionType type, Operand dst, Operand src1, Operand src2);
 
+/**
+ * @brief Prints the given operand to the standard output
+ * 
+ * @param op The operand to print
+ */
+void printOperand(Operand op);
+
+/**
+ * @brief Prints all the instructions in the codegen's instruction list to the standard output
+ * 
+ * @param codegen Pointer to the codegen structure
+ */
+void printInstructions(Codegen* codegen);
+
+#endif

@@ -91,14 +91,14 @@ typedef enum nlrule{
 /**
  * @brief Data structure for tracking current position in the input file
  */
-typedef struct curPos{
+typedef struct{
     int line, col;
 } CurPos;
 
 /**
  * @brief Data structure for tracking indentation levels
  */
-typedef struct indent{
+typedef struct{
     int current[128]; /**< Stack keeping current indentation level */
     int currentCount; /**< Current count of indentation levels */
     int lineStartCount; /**< Number of whitespaces at the beginning of the line */
@@ -109,7 +109,7 @@ typedef struct indent{
 /**
  * @brief Data structure for storing temporary token data
  */
-typedef struct tempToken{
+typedef struct{
     char* val; /**< Temporary token for processing */
     int count; /**< Number of characters in the temporary token */
     int maxCount; /**< Number of characters in the current token */
@@ -118,7 +118,7 @@ typedef struct tempToken{
 /**
  * @brief Data structure for storing scanner data
  */
-typedef struct scanner{
+typedef struct{
     scannerState state;
 
     char* in;  /**< Input string */
@@ -147,7 +147,7 @@ typedef struct scanner{
 /**
  * @brief Data structure for storing token data
  */
-typedef struct token{
+typedef struct{
     tokenType type;
 
     CurPos pos; /**< Line and column of the token */
