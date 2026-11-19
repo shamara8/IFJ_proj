@@ -4,48 +4,49 @@
 
 #include "codegen.h"
 
-static bool isLocalDefvar(Instruction inst){
+static bool isLocalDefvar(Instruction inst) {
     return (inst.type == INST_DEFVAR && inst.dst.type == OP_VAR &&
-        inst.dst.value.name != NULL && strncmp(inst.dst.value.name, "LF@", 3) == 0);
+            inst.dst.value.name != NULL && strncmp(inst.dst.value.name, "LF@", 3) == 0);
 }
 
-static bool alreadyDefined(Instruction *arr, int count, const char* varName){
-    for (int i = 0; i < count; i++){
-        if (isLocalDefvar(arr[i]) && strcmp(arr[i].dst.value.name, varName) == 0){
+static bool alreadyDefined(Instruction *arr, int count, const char *varName) {
+    for (int i = 0; i < count; i++) {
+        if (isLocalDefvar(arr[i]) && strcmp(arr[i].dst.value.name, varName) == 0) {
             return true;
         }
     }
     return false;
 }
 
-static void hoistDefvar(InstructionList* list){
-    if (list->count == 0) return;
+static void hoistDefvar(InstructionList *list) {
+    if (list->count == 0)
+        return;
     // make a new array of instructions
-    Instruction* newInsts = malloc(list->capacity * sizeof(Instruction));
-    if (newInsts == NULL){
+    Instruction *newInsts = malloc(list->capacity * sizeof(Instruction));
+    if (newInsts == NULL) {
         exit(99);
     }
     // make a separete count for the new array
     int newCount = 0;
     int i = 0;
-    while (i < list->count){
-        if (list->instructions[i].type == INST_PUSHFRAME){
+    while (i < list->count) {
+        if (list->instructions[i].type == INST_PUSHFRAME) {
             // copy the push frame
             newInsts[newCount++] = list->instructions[i];
             int funcStart = i + 1;
             // find the end of the function (pushframe or program end)
             int funcEnd = funcStart;
-            while (funcEnd < list->count && list->instructions[funcEnd].type != INST_PUSHFRAME){
+            while (funcEnd < list->count && list->instructions[funcEnd].type != INST_PUSHFRAME) {
                 funcEnd++;
             }
 
             int defvarInsertStart = newCount;
             // going through the function and getting all defvars
-            for (int j = funcStart; j < funcEnd; j++){
-                if (isLocalDefvar(list->instructions[j])){
-                    const char* name = list->instructions[j].dst.value.name;
+            for (int j = funcStart; j < funcEnd; j++) {
+                if (isLocalDefvar(list->instructions[j])) {
+                    const char *name = list->instructions[j].dst.value.name;
                     // only adding if defvar with this var name is not already added
-                    if (!alreadyDefined(&newInsts[defvarInsertStart], newCount - defvarInsertStart, name)){
+                    if (!alreadyDefined(&newInsts[defvarInsertStart], newCount - defvarInsertStart, name)) {
                         newInsts[newCount++] = list->instructions[j];
                     } else {
                         free(list->instructions[j].dst.value.name);
@@ -54,8 +55,8 @@ static void hoistDefvar(InstructionList* list){
             }
 
             // going through the function again to get the rest of the instructions
-            for (int j = funcStart; j < funcEnd; j++){
-                if (!isLocalDefvar(list->instructions[j])){
+            for (int j = funcStart; j < funcEnd; j++) {
+                if (!isLocalDefvar(list->instructions[j])) {
                     newInsts[newCount++] = list->instructions[j];
                 }
             }
@@ -141,7 +142,7 @@ static void hoistDefvar(InstructionList* list){
 // }
 
 // static void propagateTempMoves(InstructionList* list){
-    
+
 // }
 
 void optimize(Codegen *codegen) {

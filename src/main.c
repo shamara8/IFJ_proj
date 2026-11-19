@@ -3,73 +3,73 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "codegen.h"
+#include "optimizer.h"
 #include "parser.h"
 #include "scanner.h"
 #include "semantic.h"
-#include "codegen.h"
 #include "symtable.h"
-#include "optimizer.h"
 
-typedef struct Compiler{
+typedef struct {
     char *inputBuffer;
-    Scanner* scanner;
+    Scanner *scanner;
     Parser parser;
     bool parserInicialized;
-    ASTNode* root;
-    Codegen* codegen;
+    ASTNode *root;
+    Codegen *codegen;
 } Compiler;
 
-static Compiler* getCompiler(void){
+static Compiler *getCompiler(void) {
     static Compiler compiler = {0};
     return &compiler;
 }
 
-static void cleanup(void){
-    Compiler* compiler = getCompiler();
-    if (compiler->codegen != NULL){
+static void cleanup(void) {
+    Compiler *compiler = getCompiler();
+    if (compiler->codegen != NULL) {
         codegenDtor(compiler->codegen);
         compiler->codegen = NULL;
     }
-    while (currentTable != NULL){
+    while (currentTable != NULL) {
         exitScope();
     }
     globalTable = NULL;
 
-    if (compiler->root != NULL){
+    if (compiler->root != NULL) {
         NodeFree(compiler->root);
         compiler->root = NULL;
     }
 
-    if (compiler->parserInicialized){
+    if (compiler->parserInicialized) {
         parserFree(&compiler->parser);
         compiler->parserInicialized = false;
     }
 
-    if (compiler->scanner != NULL){
+    if (compiler->scanner != NULL) {
         scannerDtor(compiler->scanner);
         compiler->scanner = NULL;
     }
 
-    if (compiler->inputBuffer != NULL){
+    if (compiler->inputBuffer != NULL) {
         free(compiler->inputBuffer);
         compiler->inputBuffer = NULL;
     }
 }
 
-static char* readStdin(void){
+static char *readStdin(void) {
     size_t capacity = 1024;
     size_t lenght = 0;
-    char* buf = malloc(capacity);
-    if (buf == NULL){
+    char *buf = malloc(capacity);
+    if (buf == NULL) {
         exit(99);
     }
 
     int c;
-    while ((c = getchar()) != EOF){
-        if (lenght + 1 >= capacity){
+    while ((c = getchar()) != EOF) {
+        if (lenght + 1 >= capacity) {
             capacity *= 2;
-            char* newBuf = realloc(buf, capacity);
-            if (newBuf == NULL){
+            char *newBuf = realloc(buf, capacity);
+            if (newBuf == NULL) {
                 free(buf);
                 exit(99);
             }
@@ -81,9 +81,9 @@ static char* readStdin(void){
     return buf;
 }
 
-int main(void){
+int main(void) {
     atexit(cleanup);
-    Compiler* compiler = getCompiler();
+    Compiler *compiler = getCompiler();
 
     compiler->inputBuffer = readStdin();
     compiler->scanner = scannerCtor(compiler->inputBuffer);
@@ -100,6 +100,6 @@ int main(void){
     genCode(compiler->codegen, compiler->root);
 
     optimize(compiler->codegen);
-    //TODO spravit vypis, zavolat optimalizator
+    // TODO spravit vypis, zavolat optimalizator
     return 0;
 }

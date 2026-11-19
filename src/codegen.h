@@ -1,44 +1,89 @@
 #ifndef CODEGEN_H
 #define CODEGEN_H
 
-#include <stdbool.h>
 #include "ast.h"
+#include <stdbool.h>
 
 /**
  * @brief Enum used to declare the operand type
  */
 typedef enum {
-    OP_VAR,         /**< Variable operand */
-    OP_INT,         /**< Integer operand */
-    OP_FLOAT,       /**< Float operand */
-    OP_STRING,      /**< String operand */
-    OP_BOOL,        /**< Boolean operand */
-    OP_NIL,         /**< Nil operand */
-    OP_LABEL,       /**< Label operand (JUMP, CALL...) */
-    OP_TYPE,        
-    OP_NONE,        /**< No operand */
+    OP_VAR,    /**< Variable operand */
+    OP_INT,    /**< Integer operand */
+    OP_FLOAT,  /**< Float operand */
+    OP_STRING, /**< String operand */
+    OP_BOOL,   /**< Boolean operand */
+    OP_NIL,    /**< Nil operand */
+    OP_LABEL,  /**< Label operand (JUMP, CALL...) */
+    OP_TYPE,
+    OP_NONE, /**< No operand */
 } OperandType;
 
 /**
  * @brief Enum used to declare the instruction type
  */
 typedef enum {
-    INST_MOVE, INST_CREATEFRAME, INST_PUSHFRAME, INST_POPFRAME, INST_DEFVAR, INST_CALL, INST_RETURN,
-    INST_PUSHS, INST_POPS, INST_CLEARS, 
-    INST_ADD, INST_SUB, INST_MUL, INST_DIV, INST_IDIV,
-    INST_LT, INST_GT, INST_EQ,
-    INST_LTS, INST_GTS, INST_EQS,
-    INST_AND, INST_OR, INST_NOT,
-    INST_ADDS, INST_ORS, INST_NOTS,
-    INST_INT2FLOAT, INST_FLOAT2INT, INST_INT2CHAR, INST_STRI2INT, INST_FLOAT2STR, INST_INT2STR,
-    INST_INT2FLOATS, INST_FLOAT2INTS, INST_INT2CHARS, INST_STRI2INTS, INST_FLOAT2STRS, INST_INT2STRS,
-    INST_READ, INST_WRITE, INST_CONCAT, INST_STRLEN, INST_GETCHAR, INST_SETCHAR,
-    INST_NEWARRAY, INST_ARRAYGET, INST_ARRAYSET,
-    INST_TYPE, INST_ISINT,
-    INST_TYPES, INST_ISINTS,
-    INST_LABEL, INST_JUMP, INST_JUMPIFEQ, INST_JUMPIFNEQ, INST_EXIT,
-    INST_JUMPIFEQS, INST_JUMPIFNEQS, 
-    INST_BREAK, INST_DPRINT,
+    INST_MOVE,
+    INST_CREATEFRAME,
+    INST_PUSHFRAME,
+    INST_POPFRAME,
+    INST_DEFVAR,
+    INST_CALL,
+    INST_RETURN,
+    INST_PUSHS,
+    INST_POPS,
+    INST_CLEARS,
+    INST_ADD,
+    INST_SUB,
+    INST_MUL,
+    INST_DIV,
+    INST_IDIV,
+    INST_LT,
+    INST_GT,
+    INST_EQ,
+    INST_LTS,
+    INST_GTS,
+    INST_EQS,
+    INST_AND,
+    INST_OR,
+    INST_NOT,
+    INST_ADDS,
+    INST_ORS,
+    INST_NOTS,
+    INST_INT2FLOAT,
+    INST_FLOAT2INT,
+    INST_INT2CHAR,
+    INST_STRI2INT,
+    INST_FLOAT2STR,
+    INST_INT2STR,
+    INST_INT2FLOATS,
+    INST_FLOAT2INTS,
+    INST_INT2CHARS,
+    INST_STRI2INTS,
+    INST_FLOAT2STRS,
+    INST_INT2STRS,
+    INST_READ,
+    INST_WRITE,
+    INST_CONCAT,
+    INST_STRLEN,
+    INST_GETCHAR,
+    INST_SETCHAR,
+    INST_NEWARRAY,
+    INST_ARRAYGET,
+    INST_ARRAYSET,
+    INST_TYPE,
+    INST_ISINT,
+    INST_TYPES,
+    INST_ISINTS,
+    INST_LABEL,
+    INST_JUMP,
+    INST_JUMPIFEQ,
+    INST_JUMPIFNEQ,
+    INST_EXIT,
+    INST_JUMPIFEQS,
+    INST_JUMPIFNEQS,
+    INST_BREAK,
+    INST_DPRINT,
 } InstructionType;
 
 /**
@@ -47,10 +92,10 @@ typedef enum {
 typedef struct {
     OperandType type;
     union {
-        char* name;         /**< Variable name */
+        char *name;         /**< Variable name */
         long long intValue; /**< Integer value */
         double floatValue;  /**< Float value */
-        char* stringValue;  /**< String value */
+        char *stringValue;  /**< String value */
         bool boolValue;     /**< Boolean value */
     } value;
 } Operand;
@@ -59,24 +104,23 @@ typedef struct {
  * @brief Instruction structure that holds data about instruction
  */
 typedef struct {
-    InstructionType type;   /**< Instruction type */
-    Operand dst;            /**< Destination operand */
-    Operand src1;           /**< Source 1 operand */
-    Operand src2;           /**< Source 2 operand */
+    InstructionType type; /**< Instruction type */
+    Operand dst;          /**< Destination operand */
+    Operand src1;         /**< Source 1 operand */
+    Operand src2;         /**< Source 2 operand */
 } Instruction;
 
-
 /**
-* @brief Data structure containing a list of instructions with count and capacity
-*/
+ * @brief Data structure containing a list of instructions with count and capacity
+ */
 typedef struct {
-    Instruction* instructions;  /**< Array of all instructions */
-    int count;                  /**< Count of instructions */
-    int capacity;               /**< Capacity of the instructions array */
+    Instruction *instructions; /**< Array of all instructions */
+    int count;                 /**< Count of instructions */
+    int capacity;              /**< Capacity of the instructions array */
 } InstructionList;
 
 /**
- * @brief Codegen structure used as a main data structure for code generation. 
+ * @brief Codegen structure used as a main data structure for code generation.
  * It contains an InstructiionList, label count and variable count and a function name
  */
 typedef struct {
@@ -90,7 +134,7 @@ typedef struct {
  * @brief Data structure for assigning instruction types to their corresponding names
  */
 typedef struct {
-    char* name;
+    char *name;
     InstructionType type;
 } instructionAssign;
 
@@ -179,22 +223,22 @@ static const instructionAssign instructions[] = {
 
 /**
  * @brief Initialize an InstructionList structure
- * 
+ *
  * @param list Pointer to the InstructionList structure to initialize
  */
-void InstructionListInit(InstructionList* list);   
+void InstructionListInit(InstructionList *list);
 
 /**
  * @brief Add an instruction to the InstructionList
- * 
+ *
  * @param list Pointer to the InstructionList structure
  * @param inst The instruction to add
  */
-void InstructionListAdd(InstructionList* list, Instruction inst);
+void InstructionListAdd(InstructionList *list, Instruction inst);
 
 /**
  * @brief Free the memory allocated for the InstructionList
- * 
+ *
  * @param list Pointer to the InstructionList structure to free
  */
 void InstructionListFree(InstructionList *list);
@@ -206,14 +250,14 @@ Codegen *codegenCtor(void);
 
 /**
  * @brief Destructor for the codegen structure
- * 
+ *
  * @param codegen Pointer to the Codegen structure that is going to be destroyed
  */
 void codegenDtor(Codegen *codegen);
 
 /**
  * @brief Function to append an instruction to the codegen's instruction list
- * 
+ *
  * @param codegen Pointer to the Codegen structure
  * @param type Type of the instruction to append
  */
@@ -266,7 +310,7 @@ Operand opNone(void);
 
 /**
  * @brief Function that generates code for a program and fills the InstructionList of the codegen structure
- * 
+ *
  * @param codegen Pointer to the codegen structure
  * @param root Pointer to the root of the AST
  */
@@ -274,7 +318,7 @@ void genCode(Codegen *codegen, ASTNode *root);
 
 /**
  * @brief Function that generates code for a statement and fills the InstructionList of the codegen structure
- * 
+ *
  * @param codegen Pointer to the codegen structure
  * @param node Pointer to the statement node in the AST
  */
@@ -282,7 +326,7 @@ Operand genStatement(Codegen *codegen, ASTNode *node);
 
 /**
  * @brief Function that generates code for an expression and fills the InstructionList of the codegen structure
- * 
+ *
  * @param codegen Pointer to the codegen structure
  * @param node Pointer to the expression node in the AST
  * @return Operand as a result of the expression
@@ -291,7 +335,7 @@ Operand genExpression(Codegen *codegen, ASTNode *node);
 
 /**
  * @brief Helper function that fills an instruction and appends it to the InstructionList of the codegen structure
- * 
+ *
  * @param codegen Pointer to the codegen structure
  * @param type Type of the instruction to fill
  * @param dst Destination operand
@@ -302,16 +346,16 @@ void fillInstruction(Codegen *codegen, InstructionType type, Operand dst, Operan
 
 /**
  * @brief Prints the given operand to the standard output
- * 
+ *
  * @param op The operand to print
  */
 void printOperand(Operand op);
 
 /**
  * @brief Prints all the instructions in the codegen's instruction list to the standard output
- * 
+ *
  * @param codegen Pointer to the codegen structure
  */
-void printInstructions(Codegen* codegen);
+void printInstructions(Codegen *codegen);
 
 #endif

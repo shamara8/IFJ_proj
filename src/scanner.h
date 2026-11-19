@@ -2,6 +2,7 @@
 #define SCANNER_H
 
 #include <stdbool.h>
+// clang-format off
 /**
  * @brief Enum used to define the state of the scanner
  */
@@ -233,26 +234,26 @@ static const TokenAssign symbols[] = {
     {"[", TOK_L_BRACKET},     {"]", TOK_R_BRACKET},
     {"{", TOK_L_BRACES},      {"}", TOK_R_BRACES}
 };
-
+// clang-format on
 
 /**
  * @brief Constructor for the Scanner struct
  * @param in The input string to scan
  * @return A pointer to the initialized Scanner struct
  */
-Scanner* scannerCtor(char* in);
+Scanner *scannerCtor(char *in);
 
 /**
  * @brief Destructor for the Scanner struct
  * @param scanner The Scanner struct to destroy
  */
-void scannerDtor(Scanner* scanner);
+void scannerDtor(Scanner *scanner);
 
 /**
  * @brief Destructor for the Token struct
  * @param token The Token struct to destroy
  */
-void tokenDtor(Token* token);
+void tokenDtor(Token *token);
 
 /**
  * @brief Processes the current token and returns a Token data structure
@@ -261,21 +262,21 @@ void tokenDtor(Token* token);
  * @return Token data structure
  * @warning !!!DANGER!!!: If the token is a string or identifier, this function creates a copy of the temporary token, therefore new allocated memory is created. This memory must be freed after use to avoid memory leaks.
  */
-Token processToken(Scanner* scanner, tokenType type, nlRule rule);
+Token processToken(Scanner *scanner, tokenType type, nlRule rule);
 
 /**
  * @brief Returns the token type of the given symbol
  * @param token Symbol to be checked
  * @return Token type of the symbol
  */
-tokenType getSymbolTokenType(char* token);
+tokenType getSymbolTokenType(char *token);
 
 /**
  * @brief Returns the token type of the given identifier or keyword
  * @param token Identifier or keyword to be checked
  * @return Token type of the identifier or keyword
  */
-tokenType getIdTokenType(char* token);
+tokenType getIdTokenType(char *token);
 
 /**
  * @brief Checks if the given identifier or keyword is valid (is not just underscores)
@@ -283,28 +284,28 @@ tokenType getIdTokenType(char* token);
  * @param len Length of the token
  * @return true if the token is valid, false otherwise
  */
-bool checkIdUnderscore(char* token, int len);
+bool checkIdUnderscore(char *token, int len);
 
 /**
  * @brief Checks if the next character is part of a comment
  * @param scanner Pointer to the scanner data structure
  * @return true if the next character is part of a comment, false otherwise
  */
-bool commentNext(Scanner*scanner);
+bool commentNext(Scanner *scanner);
 
 /**
  * @brief Returns the next character from the input string and updates the scanner state
  * @param scanner Pointer to the scanner data structure
  * @return Next character from the input string
  */
-char getNextChar(Scanner* scanner);
+char getNextChar(Scanner *scanner);
 
 /**
  * @brief Adds the current character to the temporary token
  * @param scanner Pointer to the scanner data structure
  * @param cur Current character to be added
  */
-void addCurToTempToken(Scanner* scanner);
+void addCurToTempToken(Scanner *scanner);
 
 /**
  * @brief Main scanner function, processes the next token from the input
@@ -313,5 +314,5 @@ void addCurToTempToken(Scanner* scanner);
  * @return Token data structure of the next token
  * @warning Do not forget to call tokenDtor on the returned token
  */
-Token getNext(Scanner* scanner, nlRule rule);
+Token getNext(Scanner *scanner, nlRule rule);
 #endif // SCANNER_H

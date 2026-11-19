@@ -9,17 +9,17 @@
 /**
  * @brief A symtable used for the global scope
  */
-extern symtable* globalTable;
+extern symtable *globalTable;
 
 /**
  * @brief A symtable for the current scope
  */
-extern symtable* currentTable;
+extern symtable *currentTable;
 
 /**
  * @brief Pointer to the current function being checked
  */
-extern ASTNode* currentFunction;
+extern ASTNode *currentFunction;
 
 /**
  * @brief Function used to enter a new block scope
@@ -93,46 +93,46 @@ void builtInFuncInsert();
 
 /**
  * @brief Function used for the first semantic check
- * 
+ *
  * @param root Pointer to the ast tree root
  * @param p Pointer to the current parser being used
  */
-void firstCheck(ASTNode* root, Parser* p);
+void firstCheck(ASTNode *root, Parser *p);
 
 /**
  * @brief Function used for the second semantic check
- * 
+ *
  * @param root Pointer to the ast tree root
  * @param p Pointer to the current parser being used
  */
-void secondCheck(ASTNode* root, Parser* p);
+void secondCheck(ASTNode *root, Parser *p);
 
 /**
  * @brief Function used for the semantic check of a function
- * 
+ *
  * @param function Pointer to the function node being checked
  */
-void checkFunction(ASTNode* function);
+void checkFunction(ASTNode *function);
 
 /**
  * @brief Function used for the semantic check of a statement block
- * 
+ *
  * @param block Pointer to the statement block being checked
  */
-dataType checkBlock(ASTNode* block);
+dataType checkBlock(ASTNode *block);
 
 /**
  * @brief Function used for the semantic check of individual statements
- * 
+ *
  * @param statement Statement to be checked
  */
-dataType checkStmt(ASTNode* statement);
+dataType checkStmt(ASTNode *statement);
 
 /**
  * @brief Function used for the semantic check of expressions
- * 
+ *
  * @param expr Expression to be checked
  */
-dataType checkExpr(ASTNode* expr);
+dataType checkExpr(ASTNode *expr);
 
 #endif // SEMANTIC_H
