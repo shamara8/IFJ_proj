@@ -65,6 +65,16 @@ typedef struct {
     Operand src2;           /**< Source 2 operand */
 } Instruction;
 
+
+/**
+* @brief Data structure containing a list of instructions with count and capacity
+*/
+typedef struct {
+    Instruction* instructions;  /**< Array of all instructions */
+    int count;                  /**< Count of instructions */
+    int capacity;               /**< Capacity of the instructions array */
+} InstructionList;
+
 /**
  * @brief Codegen structure used as a main data structure for code generation. 
  * It contains an InstructiionList, label count and variable count and a function name
@@ -75,15 +85,6 @@ typedef struct {
     int varCount;
     char *function;
 } Codegen;
-
-/**
- * @brief Data structure containing a list of instructions with count and capacity
- */
-typedef struct {
-    Instruction* instructions;  /**< Array of all instructions */
-    int count;                  /**< Count of instructions */
-    int capacity;               /**< Capacity of the instructions array */
-} InstructionList;
 
 /**
  * @brief Data structure for assigning instruction types to their corresponding names
