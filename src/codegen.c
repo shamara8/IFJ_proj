@@ -672,6 +672,14 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
     }
 }
 
+void printStringOperand(char* str){
+    printf("string@");
+    for (int i = 0; str[i] != '\0'; i++){
+        unsigned char c = (unsigned char) str[i];
+        //TODO: check for '#', '\\', whitespaces
+        printf("%c", c);
+    }
+}
 
 void printOperand(Operand op){
     switch (op.type) {
@@ -682,7 +690,7 @@ void printOperand(Operand op){
         case OP_FLOAT:
             printf("float@%a", op.value.floatValue);                            break;
         case OP_STRING:
-            printf("string@%s", op.value.stringValue);                          break;
+            printStringOperand(op.value.stringValue);                           break;
         case OP_BOOL:
             printf("bool@%s", op.value.boolValue == true ? "true" : "false");   break;
         case OP_NIL:
@@ -696,9 +704,20 @@ void printOperand(Operand op){
     }
 }
 
+char* getInstructionName(InstructionType type){
+    for(int i = 0; i < sizeof(instructions) / sizeof(instructions[0]); i++){
+        if (instructions[i].type == type){
+            return instructions[i].name;
+        }
+    }
+    return "UNKNOWN";
+}
+
 void printInstructions(Codegen* codegen){
     for(int i = 0; i < codegen->list.count; i++){
         Instruction inst = codegen->list.instructions[i];
+
+        printf("%s ", getInstructionName(inst.type));
 
         if(inst.dst.type  != OP_NONE) printOperand(inst.dst);  printf(" ");
         if(inst.src1.type != OP_NONE) printOperand(inst.src1); printf(" ");
