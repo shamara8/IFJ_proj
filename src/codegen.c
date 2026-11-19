@@ -137,7 +137,6 @@ Operand tempVar(Codegen *codegen) {
 }
 
 void genCode(Codegen *codegen, ASTNode *root) {
-    Instruction inst;
 
     for (int i = 0; i < root->data.program.funcs.count; i++) {
         ASTNode *function = root->data.program.funcs.items[i];
@@ -195,7 +194,11 @@ void genCode(Codegen *codegen, ASTNode *root) {
 
             //If the function has a body, generate code for it
             if (function->data.func.body != NULL) {
-                genStatement(codegen, function->data.func.body);
+                Operand tmp = genStatement(codegen, function->data.func.body);
+
+                if (function->data.func.hasRetType && tmp.type != OP_NONE) {
+                    fillInstruction(codegen, INST_MOVE, opVar("LF@$retval"), tmp, opNone());
+                }
             }
 
             //Pop the frame and return from the function
@@ -206,20 +209,21 @@ void genCode(Codegen *codegen, ASTNode *root) {
 }
 
 //Helper function to generate code for statements
-void genStatement(Codegen *codegen, ASTNode *node) {
+Operand genStatement(Codegen *codegen, ASTNode *node) {
     char varName[DEFAULT_SIZE];
 
-    if (node == NULL) return;
+    if (node == NULL) return opNone();
 
     switch (node->type) {
         case nodeBlock:
+            Operand tmp = opNone();
             //For each statement in the block, generate code for it
             for (int i = 0; i < node->data.block.stmts.count; i++) {
-                genStatement(codegen, node->data.block.stmts.items[i]);
+                tmp = genStatement(codegen, node->data.block.stmts.items[i]);
             }
-            break;
+            return tmp;
 
-        case nodeVar:
+        case nodeVar: {
             //Create a variable in the locl frame
             sprintf(varName, "LF@%s", node->data.var.name);
             fillInstruction(codegen, INST_DEFVAR, opVar(varName), opNone(), opNone());
@@ -227,16 +231,32 @@ void genStatement(Codegen *codegen, ASTNode *node) {
             //If the variable has an initial value, generate code for it and assign it to the variable
             if (node->data.var.init != NULL) {
                 Operand initResult = genExpression(codegen, node->data.var.init);
+                if (node->data.var.declType == typeDouble && node->data.var.init->exprType == typeInt) {
+                    Operand conv = tempVar(codegen);
+                    fillInstruction(codegen, INST_DEFVAR, conv, opNone(), opNone());
+                    fillInstruction(codegen, INST_INT2FLOAT, conv, initResult, opNone());
+                    initResult = conv;
+                }
                 fillInstruction(codegen, INST_MOVE, opVar(varName), initResult, opNone());
             }
-            break;
+            return opNone();
+        }
 
-        case nodeAssign:
+        case nodeAssign: {
             //Generate code for the expression right side (x = 4)
             sprintf(varName, "LF@%s", node->data.assign.name);
             Operand assignResult = genExpression(codegen, node->data.assign.value);
+            if (node->data.assign.sym != NULL) {
+                if (node->data.assign.sym->dataType == typeDouble && node->data.assign.value->exprType == typeInt) {
+                    Operand conv = tempVar(codegen);
+                    fillInstruction(codegen, INST_DEFVAR, conv, opNone(), opNone());
+                    fillInstruction(codegen, INST_INT2FLOAT, conv, assignResult, opNone());
+                    assignResult = conv;
+                }
+            }
             fillInstruction(codegen, INST_MOVE, opVar(varName), assignResult, opNone());
-            break;
+            return opNone();
+        }
 
         case nodeIf: {
             //Generate unique labels for the else and end of the if statement
@@ -264,7 +284,7 @@ void genStatement(Codegen *codegen, ASTNode *node) {
 
             //Create a label for the end of the if statement
             fillInstruction(codegen, INST_LABEL, ifEndOp, opNone(), opNone());
-            break;
+            return opNone();
         }
 
         case nodeReturn: {
@@ -275,7 +295,7 @@ void genStatement(Codegen *codegen, ASTNode *node) {
             }
             fillInstruction(codegen, INST_POPFRAME, opNone(), opNone(), opNone());
             fillInstruction(codegen, INST_RETURN, opNone(), opNone(), opNone());
-            break;
+            return opNone();
         }
 
         //Generate code for a for loop
@@ -311,18 +331,17 @@ void genStatement(Codegen *codegen, ASTNode *node) {
             Operand forNextOp = opLabel(forNextLabel);
 
             //Start of the loop
+            Operand tmp = tempVar(codegen);
+            fillInstruction(codegen, INST_DEFVAR, tmp, opNone(), opNone());
+
             fillInstruction(codegen, INST_LABEL, forStartOp, opNone(), opNone());
             //Check if the loop is inclusive (to or until)
             if (node->data.forn.isInclusive == true) {
-                Operand tmp = tempVar(codegen);
-                fillInstruction(codegen, INST_DEFVAR, tmp, opNone(), opNone());
                 //If iteration value is freater than the "to" value, jump to the end of the loop
                 fillInstruction(codegen, INST_GT, tmp, iOp, to);
                 fillInstruction(codegen, INST_JUMPIFEQ, forEndOp, tmp, opBool(true));
             }
             else if (node->data.forn.isInclusive == false) {
-                Operand tmp = tempVar(codegen);
-                fillInstruction(codegen, INST_DEFVAR, tmp, opNone(), opNone());
                 //If iteration value is greater or equal than the "to" value, jump to the end of the loop
                 fillInstruction(codegen, INST_LT, tmp, iOp, to);
                 fillInstruction(codegen, INST_JUMPIFEQ, forEndOp, tmp, opBool(false));
@@ -341,7 +360,7 @@ void genStatement(Codegen *codegen, ASTNode *node) {
             fillInstruction(codegen, INST_JUMP, forStartOp, opNone(), opNone());
             //Create a label for the end of the loop
             fillInstruction(codegen, INST_LABEL, forEndOp, opNone(), opNone());
-            break;
+            return opNone();
         }
 
         //Generate code for a while loop
@@ -364,16 +383,16 @@ void genStatement(Codegen *codegen, ASTNode *node) {
             fillInstruction(codegen, INST_JUMP, whileStartOp, opNone(), opNone());
             //Create a label for the end of the loop
             fillInstruction(codegen, INST_LABEL, whileEndOp, opNone(), opNone());
-            break;
+            return opNone();
         }
 
         default: {
-            Operand unused = genExpression(codegen, node);
+            // Operand unused = genExpression(codegen, node);
             // if there is a variable that is not used, free it
-            if (node->type == nodeIdent && unused.type == OP_VAR){
-                free(unused.value.name);
-            }
-            break;
+            // if (node->type == nodeIdent && unused.type == OP_VAR){
+            //     free(unused.value.name);
+            // }
+            return genExpression(codegen, node);
         }
     }
 }
@@ -443,6 +462,9 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
             }
             else if (node->data.call.args.items[0]->exprType == typeDouble) {
                 fillInstruction(codegen, INST_FLOAT2STR, tmp, arg, opNone());
+            }
+            else {
+                fillInstruction(codegen, INST_MOVE, tmp, arg, opNone());
             }
         }
         else if (strcmp(node->data.call.name, "toInt") == 0) {
@@ -525,8 +547,69 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
 
     //Generate code for a binary operations
     case nodeBinOp: {
+        //If it is a dot operation, check the right side for the function name and generate code
+        if (node->data.bin.op == TOK_DOT) {
+            Operand left = genExpression(codegen, node->data.bin.left);
+            Operand tmp = tempVar(codegen);
+            fillInstruction(codegen, INST_DEFVAR, tmp, opNone(), opNone());
+            if (strcmp(node->data.bin.right->data.ident.name, "toString") == 0) {
+                if (node->data.bin.left->exprType == typeInt) {
+                    fillInstruction(codegen, INST_INT2STR, tmp, left, opNone());
+                }
+                else if (node->data.bin.left->exprType == typeDouble) {
+                    fillInstruction(codegen, INST_FLOAT2STR, tmp, left, opNone());
+                }
+                else {
+                    fillInstruction(codegen, INST_MOVE, tmp, left, opNone());
+                }
+            }
+            else if (strcmp(node->data.bin.right->data.ident.name, "toInt") == 0) {
+                fillInstruction(codegen, INST_FLOAT2INT, tmp, left, opNone());
+            }
+            else if (strcmp(node->data.bin.right->data.ident.name, "length") == 0) {
+                fillInstruction(codegen, INST_STRLEN, tmp, left, opNone());
+            }
+            else if (strcmp(node->data.bin.right->data.ident.name, "floor") == 0) {
+                //Convert float to int and back to get the floor value
+                fillInstruction(codegen, INST_FLOAT2INT, tmp, left, opNone());
+                fillInstruction(codegen, INST_INT2FLOAT, tmp, tmp, opNone());
+                
+                //Check if the original value was negative, if yes subtract 1 to get the correct value
+                Operand boolOp = tempVar(codegen);
+                fillInstruction(codegen, INST_DEFVAR, boolOp, opNone(), opNone());
+                fillInstruction(codegen, INST_GT, boolOp, tmp, left);
+                
+                int floorId = codegen->labelCount++;
+                char floorLabel[DEFAULT_SIZE];
+                sprintf(floorLabel, "$floorEnd%d", floorId);
+                Operand floorLabelOp = opLabel(floorLabel);
+                
+                //Only jump if the value was negative
+                fillInstruction(codegen, INST_JUMPIFEQ, floorLabelOp, boolOp, opBool(false));
+                fillInstruction(codegen, INST_FLOAT2INT, tmp, left, opNone());
+                fillInstruction(codegen, INST_SUB, tmp, tmp, opInt(1));
+                fillInstruction(codegen, INST_INT2FLOAT, tmp, tmp, opNone());
+                
+                fillInstruction(codegen, INST_LABEL, floorLabelOp, opNone(), opNone());
+            }
+            return tmp;
+        }
+
+        //Convert the types of the operand if they are different, to make sure that both are the same type
         Operand left = genExpression(codegen, node->data.bin.left);
         Operand right = genExpression(codegen, node->data.bin.right);
+        if (node->data.bin.left->exprType == typeInt && node->data.bin.right->exprType == typeDouble) {
+            Operand convert = tempVar(codegen);
+            fillInstruction(codegen, INST_DEFVAR, convert, opNone(), opNone());
+            fillInstruction(codegen, INST_INT2FLOAT, convert, left, opNone());
+            left = convert;
+        }
+        else if (node->data.bin.left->exprType == typeDouble && node->data.bin.right->exprType == typeInt) {
+            Operand convert = tempVar(codegen);
+            fillInstruction(codegen, INST_DEFVAR, convert, opNone(), opNone());
+            fillInstruction(codegen, INST_INT2FLOAT, convert, right, opNone());
+            right = convert;
+        }
         Operand tmp = tempVar(codegen);
         fillInstruction(codegen, INST_DEFVAR, tmp, opNone(), opNone());
 
@@ -587,47 +670,6 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
         else if (node->data.bin.op == TOK_OR) {
             fillInstruction(codegen, INST_OR, tmp, left, right);
         }
-        //If it is a dot operation, check the right side for the function name and generate code
-        else if (node->data.bin.op == TOK_DOT) {
-            Operand left = genExpression(codegen, node->data.bin.left);
-            if (strcmp(node->data.bin.right->data.ident.name, "toString") == 0) {
-                if (node->data.bin.left->exprType == typeInt) {
-                    fillInstruction(codegen, INST_INT2STR, tmp, left, opNone());
-                }
-                else if (node->data.bin.left->exprType == typeDouble) {
-                    fillInstruction(codegen, INST_FLOAT2STR, tmp, left, opNone());
-                }
-            }
-            else if (strcmp(node->data.bin.right->data.ident.name, "toInt") == 0) {
-                fillInstruction(codegen, INST_FLOAT2INT, tmp, left, opNone());
-            }
-            else if (strcmp(node->data.bin.right->data.ident.name, "length") == 0) {
-                fillInstruction(codegen, INST_STRLEN, tmp, left, opNone());
-            }
-            else if (strcmp(node->data.bin.right->data.ident.name, "floor") == 0) {
-                //Convert float to int and back to get the floor value
-                fillInstruction(codegen, INST_FLOAT2INT, tmp, left, opNone());
-                fillInstruction(codegen, INST_INT2FLOAT, tmp, tmp, opNone());
-
-                //Check if the original value was negative, if yes subtract 1 to get the correct value
-                Operand boolOp = tempVar(codegen);
-                fillInstruction(codegen, INST_DEFVAR, boolOp, opNone(), opNone());
-                fillInstruction(codegen, INST_GT, boolOp, tmp, left);
-
-                int floorId = codegen->labelCount++;
-                char floorLabel[DEFAULT_SIZE];
-                sprintf(floorLabel, "$floorEnd%d", floorId);
-                Operand floorLabelOp = opLabel(floorLabel);
-
-                //Only jump if the value was negative
-                fillInstruction(codegen, INST_JUMPIFEQ, floorLabelOp, boolOp, opBool(false));
-                fillInstruction(codegen, INST_FLOAT2INT, tmp, left, opNone());
-                fillInstruction(codegen, INST_SUB, tmp, tmp, opInt(1));
-                fillInstruction(codegen, INST_INT2FLOAT, tmp, tmp, opNone());
-
-                fillInstruction(codegen, INST_LABEL, floorLabelOp, opNone(), opNone());
-            }
-        }
         else {
             return opNone();
         }
@@ -676,8 +718,12 @@ void printStringOperand(char* str){
     printf("string@");
     for (int i = 0; str[i] != '\0'; i++){
         unsigned char c = (unsigned char) str[i];
-        //TODO: check for '#', '\\', whitespaces
-        printf("%c", c);
+        if (c <= 32 || c == '#' || c == '\\') {
+            printf("\\%03d", c);
+        }
+        else {
+            printf("%c", c);
+        }
     }
 }
 
@@ -714,14 +760,25 @@ char* getInstructionName(InstructionType type){
 }
 
 void printInstructions(Codegen* codegen){
+    printf(".IFJcode26\n");
     for(int i = 0; i < codegen->list.count; i++){
         Instruction inst = codegen->list.instructions[i];
 
-        printf("%s ", getInstructionName(inst.type));
+        printf("%s", getInstructionName(inst.type));
 
-        if(inst.dst.type  != OP_NONE) printOperand(inst.dst);  printf(" ");
-        if(inst.src1.type != OP_NONE) printOperand(inst.src1); printf(" ");
-        if(inst.src2.type != OP_NONE) printOperand(inst.src2); printf("\n");
+        if(inst.dst.type != OP_NONE) {
+            printf(" ");
+            printOperand(inst.dst);
+        }
+        if(inst.src1.type != OP_NONE) {
+            printf(" ");
+            printOperand(inst.src1);
+        }
+        if(inst.src2.type != OP_NONE) {
+            printf(" ");
+            printOperand(inst.src2);
+        }
+        printf("\n");
     }
 }
 //TODO: CHECK DEFAULTSIZE STATIC ARRAYS FOR LONGER NAMES OF FUNCS
