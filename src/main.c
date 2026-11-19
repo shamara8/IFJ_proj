@@ -8,6 +8,7 @@
 #include "semantic.h"
 #include "codegen.h"
 #include "symtable.h"
+#include "optimizer.h"
 
 typedef struct Compiler{
     char *inputBuffer;
@@ -98,6 +99,7 @@ int main(void){
     compiler->codegen = codegenCtor();
     genCode(compiler->codegen, compiler->root);
 
+    optimize(compiler->codegen);
     //TODO spravit vypis, zavolat optimalizator
     return 0;
 }
