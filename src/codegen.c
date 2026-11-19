@@ -216,7 +216,7 @@ void genStatement(Codegen *codegen, ASTNode *node) {
                 genStatement(codegen, node->data.block.stmts.items[i]);
             }
             break;
-            
+
         case nodeVar:
             //Create a variable in the locl frame
             sprintf(varName, "LF@%s", node->data.var.name);
@@ -353,7 +353,7 @@ void genStatement(Codegen *codegen, ASTNode *node) {
             Operand whileStartOp = opLabel(whileStartLabel);
             Operand whileEndOp = opLabel(whileEndLabel);
 
-            //Start of the loop, generate code for the condition and jump to the end if thecondition is false
+            //Start of the loop, generate code for the condition and jump to the end if the condition is false
             fillInstruction(codegen, INST_LABEL, whileStartOp, opNone(), opNone());
             Operand cond = genExpression(codegen, node->data.whilen.cond);
             fillInstruction(codegen, INST_JUMPIFEQ, whileEndOp, cond, opBool(false));
@@ -580,6 +580,47 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
         else if (node->data.bin.op == TOK_OR) {
             fillInstruction(codegen, INST_OR, tmp, left, right);
         }
+        //If it is a dot operation, check the right side for the function name and generate code
+        else if (node->data.bin.op == TOK_DOT) {
+            Operand left = genExpression(codegen, node->data.bin.left);
+            if (strcmp(node->data.bin.right->data.ident.name, "toString") == 0) {
+                if (node->data.bin.left->exprType == typeInt) {
+                    fillInstruction(codegen, INST_INT2STR, tmp, left, opNone());
+                }
+                else if (node->data.bin.left->exprType == typeDouble) {
+                    fillInstruction(codegen, INST_FLOAT2STR, tmp, left, opNone());
+                }
+            }
+            else if (strcmp(node->data.bin.right->data.ident.name, "toInt") == 0) {
+                fillInstruction(codegen, INST_FLOAT2INT, tmp, left, opNone());
+            }
+            else if (strcmp(node->data.bin.right->data.ident.name, "length") == 0) {
+                fillInstruction(codegen, INST_STRLEN, tmp, left, opNone());
+            }
+            else if (strcmp(node->data.bin.right->data.ident.name, "floor") == 0) {
+                //Convert float to int and back to get the floor value
+                fillInstruction(codegen, INST_FLOAT2INT, tmp, left, opNone());
+                fillInstruction(codegen, INST_INT2FLOAT, tmp, tmp, opNone());
+
+                //Check if the original value was negative, if yes subtract 1 to get the correct value
+                Operand boolOp = tempVar(codegen);
+                fillInstruction(codegen, INST_DEFVAR, boolOp, opNone(), opNone());
+                fillInstruction(codegen, INST_GT, boolOp, tmp, left);
+
+                int floorId = codegen->labelCount++;
+                char floorLabel[DEFAULT_SIZE];
+                sprintf(floorLabel, "$floorEnd%d", floorId);
+                Operand floorLabelOp = opLabel(floorLabel);
+
+                //Only jump if the value was negative
+                fillInstruction(codegen, INST_JUMPIFEQ, floorLabelOp, boolOp, opBool(false));
+                fillInstruction(codegen, INST_FLOAT2INT, tmp, left, opNone());
+                fillInstruction(codegen, INST_SUB, tmp, tmp, opInt(1));
+                fillInstruction(codegen, INST_INT2FLOAT, tmp, tmp, opNone());
+
+                fillInstruction(codegen, INST_LABEL, floorLabelOp, opNone(), opNone());
+            }
+        }
         else {
             return opNone();
         }
@@ -624,5 +665,7 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
     }
 }
 
-
+int main(void) {
+    return 0;
+}
 //TODO: CHECK DEFAULTSIZE STATIC ARRAYS FOR LONGER NAMES OF FUNCS

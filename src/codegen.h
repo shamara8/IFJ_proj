@@ -73,7 +73,7 @@ typedef struct {
 } InstructionList;
 
 /**
- * @brief Initialuze an InstructionList structure
+ * @brief Initialize an InstructionList structure
  * 
  * @param list Pointer to the InstructionList structure to initialize
  */
@@ -95,7 +95,8 @@ void InstructionListAdd(InstructionList* list, Instruction inst);
 void InstructionListFree(InstructionList *list);
 
 /**
- * Codegen structure used as a main data structure for code generation. It contains an InstructiionList, label count and variable count and a function name
+ * @brief Codegen structure used as a main data structure for code generation. 
+ * It contains an InstructiionList, label count and variable count and a function name
  */
 typedef struct {
     InstructionList list;
@@ -117,7 +118,7 @@ Codegen *codegenCtor(void);
 void codegenDtor(Codegen *codegen);
 
 /**
- * @brief Function to append an instruction to the codegen's nstruction list
+ * @brief Function to append an instruction to the codegen's instruction list
  * 
  * @param codegen Pointer to the Codegen structure
  * @param type Type of the instruction to append
