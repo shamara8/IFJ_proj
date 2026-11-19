@@ -26,9 +26,9 @@ extern bool fileIndented;
  */
 extern Token tokIgnore;
 
-/** **************************
- * Parser main functionality
- ************************** */
+
+// Parser main functionality
+
 
 /**
  * @brief Inicialize parser and get current and next token
@@ -94,9 +94,9 @@ void isNewline(Parser *p);
  */
 void parseGlobalElementList(Parser *p, ASTNode *programNode);
 
-/** ****************
- * Function parsing
- **************** */
+
+// Function parsing
+
 
 /**
  * @brief Parse function for the main function of the parsed program
@@ -148,9 +148,9 @@ void parseParamList(Parser *p, ASTNode *funcNode);
  */
 void parseParamNext(Parser *p, ASTNode *funcNode);
 
-/** *****************
- * Statements
- ***************** */
+
+// Statements
+
 
 /**
  * @brief Parsing function for multiple statements
@@ -187,9 +187,9 @@ ASTNode *parseWhile(Parser *p);
  */
 ASTNode *parseWhileBody(Parser *p);
 
-/** ***********
- * For loops
- *********** */
+
+// For loops
+
 
 /**
  * @brief Parsing for for loops
@@ -251,9 +251,9 @@ void parseGuards(Parser *p, ASTNode *n);
  */
 ASTNode *parseForBody(Parser *p);
 
-/** ********
- * Returns
- ******** */
+
+// Returns
+
 
 /**
  * @brief Parsing for the return statement
@@ -273,9 +273,9 @@ ASTNode *parseReturnStatement(Parser *p);
  */
 ASTNode *parseReturnValue(Parser *p);
 
-/** *****************
- * If parsing
- ***************** */
+
+// If parsing
+
 
 /**
  * @brief Parsing function for if statements
@@ -309,9 +309,9 @@ ASTNode *parseElseBody(Parser *p);
  */
 ASTNode *parseExpBlock(Parser *p);
 
-/** ****************
- * Variable parsing
- **************** */
+
+// Variable parsing
+
 
 /**
  * @brief Parsing for the variables
@@ -369,9 +369,9 @@ ASTNode *parseVarValue(Parser *p);
  */
 ASTNode *parseIfControlExt(Parser *p);
 
-/** ***********
- * ID parsing
- *********** */
+
+// ID parsing
+
 
 /**
  * @brief Parsing for the identificators
@@ -410,9 +410,9 @@ void parseArguments(Parser *p, ASTNode *callNode);
  */
 void parseNextArgument(Parser *p, ASTNode *callNode);
 
-/** ********************
- * Precedence analysis
- ********************* */
+
+// Precedence analysis
+
 
 /**
  * @brief Enum used for an index in the precedence table
