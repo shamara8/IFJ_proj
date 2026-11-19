@@ -672,7 +672,37 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
     }
 }
 
-int main(void) {
-    return 0;
+
+void printOperand(Operand op){
+    switch (op.type) {
+        case OP_VAR:
+            printf("%s", op.value.name);                                        break;
+        case OP_INT:
+            printf("int@%lld", op.value.intValue);                              break;
+        case OP_FLOAT:
+            printf("float@%a", op.value.floatValue);                            break;
+        case OP_STRING:
+            printf("string@%s", op.value.stringValue);                          break;
+        case OP_BOOL:
+            printf("bool@%s", op.value.boolValue == true ? "true" : "false");   break;
+        case OP_NIL:
+            printf("nil@nil");                                                  break;
+        case OP_LABEL:
+            printf("%s", op.value.name);                                        break;
+        case OP_TYPE:
+            printf("%s", op.value.stringValue);                                 break;
+        case OP_NONE:
+        default:                                                                break;
+    }
+}
+
+void printInstructions(Codegen* codegen){
+    for(int i = 0; i < codegen->list.count; i++){
+        Instruction inst = codegen->list.instructions[i];
+
+        if(inst.dst.type  != OP_NONE) printOperand(inst.dst);  printf(" ");
+        if(inst.src1.type != OP_NONE) printOperand(inst.src1); printf(" ");
+        if(inst.src2.type != OP_NONE) printOperand(inst.src2); printf("\n");
+    }
 }
 //TODO: CHECK DEFAULTSIZE STATIC ARRAYS FOR LONGER NAMES OF FUNCS
