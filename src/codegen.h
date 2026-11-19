@@ -345,11 +345,26 @@ Operand genExpression(Codegen *codegen, ASTNode *node);
 void fillInstruction(Codegen *codegen, InstructionType type, Operand dst, Operand src1, Operand src2);
 
 /**
+ * @brief Prints the given string operand to stdout, escaping special characters as needed
+ * 
+ * @param str The string operand to print
+ */
+void printStringOperand(char *str);
+
+/**
  * @brief Prints the given operand to the standard output
  *
  * @param op The operand to print
  */
 void printOperand(Operand op);
+
+/**
+ * @brief Returns the name of the instruction corresponding to the given instruction type
+ * 
+ * @param type The instruction type
+ * @return The name of the instruction as a string
+ */
+char *getInstructionName(InstructionType type);
 
 /**
  * @brief Prints all the instructions in the codegen's instruction list to the standard output

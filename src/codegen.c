@@ -208,7 +208,10 @@ void genCode(Codegen *codegen, ASTNode *root) {
             fillInstruction(codegen, INST_RETURN, opNone(), opNone(), opNone());
         }
     }
-    // TODO: zavolat vypis
+    
+    optimize(codegen);
+
+    printInstructions(codegen);
 }
 
 // Helper function to generate code for statements
