@@ -1,4 +1,5 @@
 #include "codegen.h"
+#include "ast.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -18,11 +19,12 @@ void InstructionListInit(InstructionList* list) {
 void InstructionListAdd(InstructionList *list, Instruction inst) {
     if (list->count >= list->capacity) {
         list->capacity *= 2;
-        list->instructions = realloc(list->instructions, list->capacity * sizeof(Instruction));
-        if (list->instructions == NULL) {
+        Instruction* newInst = realloc(list->instructions, list->capacity * sizeof(Instruction));
+        if (newInst == NULL) {
             fprintf(stderr, "InstructionList memory reallocation failed\n");
             exit(99);
         }
+        list->instructions = newInst;
     }
     list->instructions[list->count++] = inst;
 }
@@ -365,9 +367,14 @@ void genStatement(Codegen *codegen, ASTNode *node) {
             break;
         }
 
-        default:
-            genExpression(codegen, node);
+        default: {
+            Operand unused = genExpression(codegen, node);
+            // if there is a variable that is not used, free it
+            if (node->type == nodeIdent && unused.type == OP_VAR){
+                free(unused.value.name);
+            }
             break;
+        }
     }
 }
 

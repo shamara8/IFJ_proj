@@ -50,6 +50,7 @@ void prologCheck(Parser* p){
 }
 
 // Destructs current token, gets next to current
+//TODO check na newline
 void parserAdvance(Parser *p, nlRule rule) 
 {
     if (p->currentToken.type == TOK_EOF)
