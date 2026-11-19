@@ -461,6 +461,8 @@ dataType checkStmt(ASTNode* statement){
         case nodeLiteral: case nodeIdent: {
             return checkExpr(statement);
         }
+        default:
+            break;
     }
     return typeUnit;
 }
@@ -692,6 +694,8 @@ dataType checkExpr(ASTNode* expr){
                 }
             }
         }
+        default:
+            break;
     }
     // return unit if it's just the identifier as a function return
     return typeUnit;

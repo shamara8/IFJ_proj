@@ -215,13 +215,14 @@ Operand genStatement(Codegen *codegen, ASTNode *node) {
     if (node == NULL) return opNone();
 
     switch (node->type) {
-        case nodeBlock:
+        case nodeBlock: {
             Operand tmp = opNone();
             //For each statement in the block, generate code for it
             for (int i = 0; i < node->data.block.stmts.count; i++) {
                 tmp = genStatement(codegen, node->data.block.stmts.items[i]);
             }
             return tmp;
+        }
 
         case nodeVar: {
             //Create a variable in the locl frame
