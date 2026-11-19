@@ -48,8 +48,6 @@ static void hoistDefvar(InstructionList *list) {
                     // only adding if defvar with this var name is not already added
                     if (!alreadyDefined(&newInsts[defvarInsertStart], newCount - defvarInsertStart, name)) {
                         newInsts[newCount++] = list->instructions[j];
-                    } else {
-                        free(list->instructions[j].dst.value.name);
                     }
                 }
             }
