@@ -1,5 +1,6 @@
 #include "codegen.h"
 #include "ast.h"
+#include "optimizer.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -208,7 +209,7 @@ void genCode(Codegen *codegen, ASTNode *root) {
             fillInstruction(codegen, INST_RETURN, opNone(), opNone(), opNone());
         }
     }
-    
+
     optimize(codegen);
 
     printInstructions(codegen);
