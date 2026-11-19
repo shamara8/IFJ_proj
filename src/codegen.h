@@ -278,7 +278,7 @@ void genCode(Codegen *codegen, ASTNode *root);
  * @param codegen Pointer to the codegen structure
  * @param node Pointer to the statement node in the AST
  */
-void genStatement(Codegen *codegen, ASTNode *node);
+Operand genStatement(Codegen *codegen, ASTNode *node);
 
 /**
  * @brief Function that generates code for an expression and fills the InstructionList of the codegen structure
