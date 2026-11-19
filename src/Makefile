@@ -1,34 +1,24 @@
 CC = gcc
-CXX = g++
 
 ifeq ($(USE_CLANG), 1)
 	CC = clang
-	CXX = clang++
 endif
 
-CFLAGS = -Wall -Wextra -pedantic -std=c11 -Werror
-CXXFLAGS = -Wall -Wextra -pedantic -Werror -g -std=c++14
-LDFLAGS = -lgtest -lgtest_main -pthread
-EXEC = run_tests
+CFLAGS = -Wall -Wextra -std=gnu11 -g
+EXEC = ifj26
 
-C_OBJS = scanner.o
-CXX_OBJS = test_scanner.o
+SRCS = main.c scanner.c symtable.c stack.c ast.c parser.c semantic.c codegen.c optimizer.c
+OBJS = $(SRCS:.c=.o)
 
 all: $(EXEC)
 
-$(EXEC): $(C_OBJS) $(CXX_OBJS)
-	$(CXX) $(C_OBJS) $(CXX_OBJS) -o $(EXEC) $(LDFLAGS)
+$(EXEC): $(OBJS)
+	$(CC) $(CFLAGS) $(OBJS) -o $(EXEC)
 
 %.o: %.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
-%.o: %.cpp
-	$(CXX) $(CXXFLAGS) -c $< -o $@
-	
-test: $(EXEC)
-	./$(EXEC)
-
 clean:
-	rm rf *.o $(EXEC)
+	rm -f $(OBJS) $(EXEC)
 
-.PHONY: all test clean
+.PHONY: all clean
