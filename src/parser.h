@@ -468,4 +468,15 @@ int getPrecedenceIndex(tokenType type);
  */
 ASTNode *parseExpression(Parser *p, nlRule rule);
 
+
+// Helper functions
+
+
+/**
+ * @brief Checks if the current token is of type TOK_ERR and if so prints the error and exits the program
+ * 
+ * @param t Token to be checked
+ */
+void checkTokErr(Token t);
+
 #endif // PARSER_H

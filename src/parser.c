@@ -30,6 +30,7 @@ const char precedenceTable[countOfInd][countOfInd] = {
 void parserInit(Parser *p, Scanner *s, nlRule rule) {
     p->scanner = s;
     p->currentToken = getNext(s, rule);
+    checkTokErr(p->currentToken);
     p->nextToken = tokIgnore;
     p->hasProlog = false;
     p->hasMainFunc = false;
@@ -48,6 +49,13 @@ void prologCheck(Parser *p) {
     p->hasProlog = true;
 }
 
+void checkTokErr(Token t){
+    if (t.type == TOK_ERR){
+        fprintf(stderr, "Lexical err on line %d, col %d\n", t.pos.line, t.pos.col);
+        exit(1);
+    }
+}
+
 // Destructs current token, gets next to current
 // TODO check na newline
 void parserAdvance(Parser *p, nlRule rule) {
@@ -58,8 +66,10 @@ void parserAdvance(Parser *p, nlRule rule) {
     if (p->nextToken.type != tokIgnore.type) {
         p->currentToken = p->nextToken;
         p->nextToken = tokIgnore;
-    } else
+    } else {
         p->currentToken = getNext(p->scanner, rule);
+        checkTokErr(p->currentToken);
+    }
 }
 
 // Controls token type and returns error
@@ -287,6 +297,7 @@ ASTNode *parseStatement(Parser *p) {
         return parseVariable(p);
     case TOK_ID:
         p->nextToken = getNext(p->scanner, NL_OPTIONAL);
+        checkTokErr(p->nextToken);
         if (p->nextToken.type == TOK_L_PARENTHESES || p->nextToken.type == TOK_ASSIGN) {
             return parseId(p);
         } else {
@@ -644,6 +655,7 @@ ASTNode *parseExpression(Parser *p, nlRule rule) {
         if (curr == TOK_ID && !prevOperand) {
             if (p->nextToken.type == tokIgnore.type) {
                 p->nextToken = getNext(p->scanner, NL_OPTIONAL);
+                checkTokErr(p->nextToken);
             }
             if (p->nextToken.type == TOK_L_PARENTHESES) {
                 // creating a function call node
