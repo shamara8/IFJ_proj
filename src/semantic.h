@@ -9,12 +9,12 @@
 /**
  * @brief A symtable used for the global scope
  */
-extern symtable *globalTable;
+extern Symtable *globalTable;
 
 /**
  * @brief A symtable for the current scope
  */
-extern symtable *currentTable;
+extern Symtable *currentTable;
 
 /**
  * @brief Pointer to the current function being checked
