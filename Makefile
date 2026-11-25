@@ -26,11 +26,12 @@ check:
 build-check: check build
 
 docs:
+	rm -rf docs
 	( echo "PROJECT_NAME = \"IFJ26 Compiler\""; \
 	  echo "OUTPUT_DIRECTORY = docs"; \
-	  echo "INPUT = ."; \
+	  echo "INPUT = src"; \
+	  echo "EXCLUDE = build"; \
 	  echo "FILE_PATTERNS = *.c *.h"; \
-	  echo "RECURSIVE = YES"; \
 	  echo "OPTIMIZE_OUTPUT_FOR_C = YES"; \
 	  echo "EXTRACT_ALL = YES"; \
 	  echo "EXTRACT_STATIC = YES"; \
