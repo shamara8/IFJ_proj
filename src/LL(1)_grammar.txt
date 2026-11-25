@@ -48,24 +48,25 @@
 47. <arguments> -> eps
 48. <nextArgument> -> TOK_COMMA <expression> <nextArgument>
 49. <nextArgument> -> eps
+50. <if> -> TOK_KW_IF <expression> TOK_KW_THEN <expBlock> <else>
+51. <else> -> TOK_KW_ELSE <elseBody>
+52. <else> -> eps
+53. <elseBody> -> TOK_KW_IF <expression> TOK_KW_THEN <expBlock> <else>
+54. <elseBody> -> <expBlock>
+55. <while> -> TOK_KW_WHILE <expression> TOK_KW_DO <whileBody>
+56. <whileBody> -> TOK_INDENT <statementList> TOK_DEDENT
+57. <whileBody> -> <statement>
+58. <for> -> TOK_KW_FOR <forControl> TOK_KW_DO <forBody>
+59. <forControl> -> TOK_INDENT <generator> <guards> TOK_DEDENT
+60. <forControl> -> <generator> <guards>
+61. <generator> -> TOK_ID TOK_FOR_ASSIGN <expression> <rangeOp>
+62. <rangeOp> -> TOK_KW_TO <expression> <optBy>
+63. <rangeOp> -> TOK_KW_UNTIL <expression>
+64. <optBy> -> TOK_KW_BY <expression>
+65. <optBy> -> eps
+66. <guards> -> TOK_KW_IF <expression> <guards>
+67. <guards> -> eps
+68. <forBody> -> TOK_INDENT <statementList> TOK_DEDENT
+69. <forBody> -> <statement>
+
 50. <expression> -> prepnutie na precedencnu treba iba dat niekde k popisu gramatiky toto dat prec a nechat iba expression
-51. <if> -> TOK_KW_IF <expression> TOK_KW_THEN <expBlock> <else>
-52. <else> -> TOK_KW_ELSE <elseBody>
-53. <else> -> eps
-54. <elseBody> -> TOK_KW_IF <expression> TOK_KW_THEN <expBlock> <else>
-55. <elseBody> -> <expBlock>
-56. <while> -> TOK_KW_WHILE <expression> TOK_KW_DO <whileBody>
-57. <whileBody> -> TOK_INDENT <statementList> TOK_DEDENT
-58. <whileBody> -> <statement>
-59. <for> -> TOK_KW_FOR <forControl> TOK_KW_DO <forBody>
-60. <forControl> -> TOK_INDENT <generator> <guards> TOK_DEDENT
-61. <forControl> -> <generator> <guards>
-62. <generator> -> TOK_ID TOK_FOR_ASSIGN <expression> <rangeOp>
-63. <rangeOp> -> TOK_KW_TO <expression> <optBy>
-64. <rangeOp> -> TOK_KW_UNTIL <expression>
-65. <optBy> -> TOK_KW_BY <expression>
-66. <optBy> -> eps
-67. <guards> -> TOK_KW_IF <expression> <guards>
-68. <guards> -> eps
-69. <forBody> -> TOK_INDENT <statementList> TOK_DEDENT
-70. <forBody> -> <statement>

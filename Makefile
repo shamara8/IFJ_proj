@@ -25,7 +25,19 @@ check:
 
 build-check: check build
 
-clean:
-	rm -f $(OBJS) $(EXEC)
+docs:
+	( echo "PROJECT_NAME = \"IFJ26 Compiler\""; \
+	  echo "OUTPUT_DIRECTORY = docs"; \
+	  echo "INPUT = ."; \
+	  echo "FILE_PATTERNS = *.c *.h"; \
+	  echo "RECURSIVE = YES"; \
+	  echo "OPTIMIZE_OUTPUT_FOR_C = YES"; \
+	  echo "EXTRACT_ALL = YES"; \
+	  echo "EXTRACT_STATIC = YES"; \
+	  echo "GENERATE_HTML = YES"; \
+	  echo "GENERATE_LATEX = NO"; ) | doxygen -
 
-.PHONY: build all check build-check clean
+clean:
+	rm -rf $(OBJS) $(EXEC) docs
+
+.PHONY: build all check build-check docs clean

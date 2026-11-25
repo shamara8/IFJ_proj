@@ -10,14 +10,18 @@
 
 #include "parser.h"
 #include "ast.h"
+#include "scanner.h"
 #include "stack.h"
 
 Token tokIgnore = {TOK_IGNORE};
 bool fileIndented = false;
 
+// clang-format off
+
+
 // precedence table init
 const char precedenceTable[countOfInd][countOfInd] = {
-    //  |'.' |'*' |'+' |'>' | == | && |'||'|'U' |'(' |')' |'i' |'$'     '$' - end symbol
+//  |'.' |'*' |'+' |'>' | == | && |'||'|'U' |'(' |')' |'i' |'$'     '$' - end symbol
     {'>', '>', '>', '>', '>', '>', '>', '>', '-', '>', '=', '>'}, // '.'
     {'<', '>', '>', '>', '>', '>', '>', '<', '<', '>', '<', '>'}, // '*'
     {'<', '<', '>', '>', '>', '>', '>', '<', '<', '>', '<', '>'}, // '+.-'
@@ -31,6 +35,7 @@ const char precedenceTable[countOfInd][countOfInd] = {
     {'>', '>', '>', '>', '>', '>', '>', '-', '-', '>', '-', '>'}, // 'i'
     {'<', '<', '<', '<', '<', '<', '<', '<', '<', '-', '<', '$'}  // '$' - start symbol
 };
+// clang-format on
 
 // Inicialize parser
 void parserInit(Parser *p, Scanner *s, nlRule rule) {
@@ -196,7 +201,7 @@ ASTNode *parseMain(Parser *p) {
     mainFunc->data.func.hasRetType = true;
     mainFunc->data.func.retType = typeUnit;
     parserConsume(p, TOK_KW_UNIT, NL_FORBIDDEN);
-    parserConsume(p, TOK_ASSIGN, NL_REQUIRED);
+    parserConsume(p, TOK_ASSIGN, NL_OPTIONAL);
     mainFunc->data.func.body = parseFunctionBody(p);
     return mainFunc;
 }
