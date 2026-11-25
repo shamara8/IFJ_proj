@@ -12,6 +12,8 @@
 
 #define DEFAULT_SIZE 128
 
+static ASTNode *currentFunction = NULL;
+
 void InstructionListInit(InstructionList *list) {
     list->count = 0;
     list->capacity = 64;
@@ -41,7 +43,7 @@ void InstructionListAdd(InstructionList *list, Instruction inst) {
  * @param op The operand to check
  * @return true if the operand has an allocated string, false otherwise
  */
-static bool hasAllocatedString(Operand op){
+static bool hasAllocatedString(Operand op) {
     return (op.type == OP_VAR || op.type == OP_LABEL ||
             op.type == OP_STRING || op.type == OP_TYPE);
 }
@@ -53,31 +55,33 @@ static bool hasAllocatedString(Operand op){
  * @param startIdx The index to start searching from
  * @param op The operand to free
  */
-static void freeOperand(InstructionList* list, int startIdx, Operand* op){
-    if (!hasAllocatedString(*op) || op->value.name == NULL) return;
+static void freeOperand(InstructionList *list, int startIdx, Operand *op) {
+    if (!hasAllocatedString(*op) || op->value.name == NULL)
+        return;
     // get name of operand and check if it is used in any instruction
-    char* target = op->value.name;
-    for (int i = startIdx; i < list->count; i++){
+    char *target = op->value.name;
+    for (int i = startIdx; i < list->count; i++) {
         if (hasAllocatedString(list->instructions[i].dst) &&
-            list->instructions[i].dst.value.name == target){
-                list->instructions[i].dst.value.name = NULL;
+            list->instructions[i].dst.value.name == target) {
+            list->instructions[i].dst.value.name = NULL;
         }
         if (hasAllocatedString(list->instructions[i].src1) &&
-            list->instructions[i].src1.value.name == target){
-                list->instructions[i].src1.value.name = NULL;
+            list->instructions[i].src1.value.name == target) {
+            list->instructions[i].src1.value.name = NULL;
         }
         if (hasAllocatedString(list->instructions[i].src2) &&
-            list->instructions[i].src2.value.name == target){
-                list->instructions[i].src2.value.name = NULL;
+            list->instructions[i].src2.value.name == target) {
+            list->instructions[i].src2.value.name = NULL;
         }
     }
     free(target);
 }
 
 void InstructionListFree(InstructionList *list) {
-    if (list == NULL || list->instructions == NULL) return;
+    if (list == NULL || list->instructions == NULL)
+        return;
     // freeing each operand in each instruction
-    for (int i = 0; i < list->count; i++){
+    for (int i = 0; i < list->count; i++) {
         freeOperand(list, i, &list->instructions[i].dst);
         freeOperand(list, i, &list->instructions[i].src1);
         freeOperand(list, i, &list->instructions[i].src2);
@@ -199,6 +203,7 @@ void genCode(Codegen *codegen, ASTNode *root) {
     // For all functions
     for (int i = 0; i < root->data.program.funcs.count; i++) {
         ASTNode *function = root->data.program.funcs.items[i];
+        currentFunction = function;
 
         char label[DEFAULT_SIZE];
         if (function->data.func.isMain) {
@@ -233,9 +238,9 @@ void genCode(Codegen *codegen, ASTNode *root) {
         if (function->data.func.body != NULL) {
             Operand tmp = genStatement(codegen, function->data.func.body);
 
-            if (function->data.func.hasRetType && tmp.type != OP_NONE) {
+            if (currentFunction->data.func.retType != typeUnit && tmp.type != OP_NONE) {
                 // Convert to float if needed
-                if (function->data.func.retType == typeDouble && function->data.func.body->exprType == typeInt) {
+                if (currentFunction->data.func.retType == typeDouble && currentFunction->data.func.body->exprType == typeInt) {
                     Operand conv = tempVar(codegen);
                     fillInstruction(codegen, INST_DEFVAR, conv, opNone(), opNone());
                     fillInstruction(codegen, INST_INT2FLOAT, conv, tmp, opNone());
@@ -249,7 +254,7 @@ void genCode(Codegen *codegen, ASTNode *root) {
         fillInstruction(codegen, INST_POPFRAME, opNone(), opNone(), opNone());
         fillInstruction(codegen, INST_RETURN, opNone(), opNone(), opNone());
     }
-
+    currentFunction = NULL;
     optimize(codegen);
 
     printInstructions(codegen);
@@ -295,21 +300,19 @@ Operand genStatement(Codegen *codegen, ASTNode *node) {
         // Generate code for the expression right side (x = 4)
         sprintf(varName, "LF@%s", node->data.assign.name);
         Operand assignResult = genExpression(codegen, node->data.assign.value);
-        if (node->data.assign.sym != NULL) {
-            if (node->data.assign.sym->dataType == typeDouble && node->data.assign.value->exprType == typeInt) {
-                Operand conv = tempVar(codegen);
-                fillInstruction(codegen, INST_DEFVAR, conv, opNone(), opNone());
-                fillInstruction(codegen, INST_INT2FLOAT, conv, assignResult, opNone());
-                assignResult = conv;
-            }
+        if (node->exprType == typeDouble && node->data.assign.value->exprType == typeInt) {
+            Operand conv = tempVar(codegen);
+            fillInstruction(codegen, INST_DEFVAR, conv, opNone(), opNone());
+            fillInstruction(codegen, INST_INT2FLOAT, conv, assignResult, opNone());
+            assignResult = conv;
         }
         fillInstruction(codegen, INST_MOVE, opVar(varName), assignResult, opNone());
         return opNone();
     }
 
     case nodeIf: {
-        // If it is expression, use expression logic
-        if (node->data.ifn.isExpression) {
+        // If it is expression, or has no body and returns a value, use expression logic
+        if (node->data.ifn.isExpression || (node->data.ifn.elseB != NULL && node->exprType != typeUnit)) {
             return genExpression(codegen, node);
         }
 
@@ -346,13 +349,15 @@ Operand genStatement(Codegen *codegen, ASTNode *node) {
         if (node->data.ret.value != NULL) {
             Operand op = genExpression(codegen, node->data.ret.value);
             // Convert to float if needed
-            if (node->exprType == typeDouble && node->data.ret.value->exprType == typeInt) {
-                Operand conv = tempVar(codegen);
-                fillInstruction(codegen, INST_DEFVAR, conv, opNone(), opNone());
-                fillInstruction(codegen, INST_INT2FLOAT, conv, op, opNone());
-                op = conv;
+            if (currentFunction != NULL) {
+                if (currentFunction->data.func.retType == typeDouble && node->data.ret.value->exprType == typeInt) {
+                    Operand conv = tempVar(codegen);
+                    fillInstruction(codegen, INST_DEFVAR, conv, opNone(), opNone());
+                    fillInstruction(codegen, INST_INT2FLOAT, conv, op, opNone());
+                    op = conv;
+                }
+                fillInstruction(codegen, INST_MOVE, opVar("LF@$retval"), op, opNone());
             }
-            fillInstruction(codegen, INST_MOVE, opVar("LF@$retval"), op, opNone());
         }
         fillInstruction(codegen, INST_POPFRAME, opNone(), opNone(), opNone());
         fillInstruction(codegen, INST_RETURN, opNone(), opNone(), opNone());
@@ -728,8 +733,8 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
     }
 
     case nodeIf: {
-        // If it is statement, use statement logic
-        if (!node->data.ifn.isExpression) {
+        // If it is statement or expression that will return unit, use statement logic
+        if (!node->data.ifn.isExpression && !(node->data.ifn.elseB != NULL && node->exprType != typeUnit)) {
             return genStatement(codegen, node);
         }
         // Generate unique labels for the else and end of the if statement
@@ -743,21 +748,40 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
 
         Operand tmp = tempVar(codegen);
         fillInstruction(codegen, INST_DEFVAR, tmp, opNone(), opNone());
+        fillInstruction(codegen, INST_MOVE, tmp, opNil(), opNone());
 
         // Generate code for the condition expression and jump to else if false
         Operand condResult = genExpression(codegen, node->data.ifn.cond);
         fillInstruction(codegen, INST_JUMPIFEQ, elseLabelOp, condResult, opBool(false));
 
         // Generate code for the then body and jump to end of if statement
-        Operand thenOp = genExpression(codegen, node->data.ifn.thenB);
-        fillInstruction(codegen, INST_MOVE, tmp, thenOp, opNone());
+        Operand thenOp = genStatement(codegen, node->data.ifn.thenB);
+        // Convert to float if needed
+        if (thenOp.type != OP_NONE) {
+            if (node->exprType == typeDouble && node->data.ifn.thenB->exprType == typeInt) {
+                Operand conv = tempVar(codegen);
+                fillInstruction(codegen, INST_DEFVAR, conv, opNone(), opNone());
+                fillInstruction(codegen, INST_INT2FLOAT, conv, thenOp, opNone());
+                thenOp = conv;
+            }
+            fillInstruction(codegen, INST_MOVE, tmp, thenOp, opNone());
+        }
         fillInstruction(codegen, INST_JUMP, ifEndLabelOp, opNone(), opNone());
 
         // Generate code for the else body if it exists
         fillInstruction(codegen, INST_LABEL, elseLabelOp, opNone(), opNone());
         if (node->data.ifn.elseB != NULL) {
-            Operand elseOp = genExpression(codegen, node->data.ifn.elseB);
-            fillInstruction(codegen, INST_MOVE, tmp, elseOp, opNone());
+            Operand elseOp = genStatement(codegen, node->data.ifn.elseB);
+            // Convert to float if needed
+            if (elseOp.type != OP_NONE) {
+                if (node->exprType == typeDouble && node->data.ifn.elseB->exprType == typeInt) {
+                    Operand conv = tempVar(codegen);
+                    fillInstruction(codegen, INST_DEFVAR, conv, opNone(), opNone());
+                    fillInstruction(codegen, INST_INT2FLOAT, conv, elseOp, opNone());
+                    elseOp = conv;
+                }
+                fillInstruction(codegen, INST_MOVE, tmp, elseOp, opNone());
+            }
         }
 
         // Create a label for the end of the if statement

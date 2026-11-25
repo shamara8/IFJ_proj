@@ -286,7 +286,8 @@ dataType checkBlock(ASTNode *block) {
         lastType = checkStmt(block->data.block.stmts.items[i]);
     }
     exitScope();
-    return lastType; // returning the type of the last statement
+    block->exprType = lastType; // saving the type of the last statement in the block
+    return lastType;            // returning the type of the last statement
 }
 
 dataType checkStmt(ASTNode *statement) {
@@ -344,6 +345,7 @@ dataType checkStmt(ASTNode *statement) {
             fprintf(stderr, "Error, incompatible type in assignment\n");
             exit(6);
         }
+        statement->exprType = varType;
         statement->data.assign.sym = item->data;
         return typeUnit;
     }
@@ -380,11 +382,14 @@ dataType checkStmt(ASTNode *statement) {
         }
         if (statement->data.ifn.elseB != NULL) {
             if (thenType == elseType) {
+                statement->exprType = thenType;
                 return thenType;
             } else if ((thenType == typeInt && elseType == typeDouble) || (thenType == typeDouble && elseType == typeInt)) {
+                statement->exprType = typeDouble;
                 return typeDouble;
             }
         }
+        statement->exprType = typeUnit;
         return typeUnit;
     }
     case nodeWhile: {
