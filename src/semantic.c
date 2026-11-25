@@ -414,7 +414,6 @@ dataType checkStmt(ASTNode *statement) {
                 fprintf(stderr, "Error, wrong step type\n");
                 exit(6);
             }
-            // ak je step 0 tak chyba 40 dorobit
         }
         if (fromType != typeInt || toType != typeInt) {
             fprintf(stderr, "Error, wrong type usage in for loop condition\n");

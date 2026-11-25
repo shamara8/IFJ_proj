@@ -371,14 +371,12 @@ Operand genStatement(Codegen *codegen, ASTNode *node) {
         sprintf(i, "LF@%s", node->data.forn.var);
         Operand iOp = opVar(i);
         fillInstruction(codegen, INST_DEFVAR, opVar(i), opNone(), opNone());
+
         Operand from = genExpression(codegen, node->data.forn.from);
         fillInstruction(codegen, INST_MOVE, iOp, from, opNone());
-        // Operand to = genExpression(codegen, node->data.forn.to);
-
-        Operand toExpr = genExpression(codegen, node->data.forn.to);
         Operand to = tempVar(codegen);
         fillInstruction(codegen, INST_DEFVAR, to, opNone(), opNone());
-        fillInstruction(codegen, INST_MOVE, to, toExpr, opNone());
+        fillInstruction(codegen, INST_MOVE, to, genExpression(codegen, node->data.forn.to), opNone());
 
         // If the loop has a custom step, generate code for it, else use a default of 1
         Operand step = tempVar(codegen);
