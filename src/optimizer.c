@@ -48,15 +48,21 @@ static void hoistDefvar(InstructionList *list) {
                     // only adding if defvar with this var name is not already added
                     if (!alreadyDefined(&newInsts[defvarInsertStart], newCount - defvarInsertStart, name)) {
                         newInsts[newCount++] = list->instructions[j];
+                    } else {
+                        free(list->instructions[j].dst.value.name);
+                        list->instructions[j].dst.value.name = NULL;
                     }
                 }
             }
 
             // going through the function again to get the rest of the instructions
             for (int j = funcStart; j < funcEnd; j++) {
-                if (!isLocalDefvar(list->instructions[j])) {
-                    newInsts[newCount++] = list->instructions[j];
+                if (isLocalDefvar(list->instructions[j])) continue;
+                if (list->instructions[j].type == INST_DEFVAR &&
+                    list->instructions[j].dst.value.name == NULL){
+                        continue;
                 }
+                newInsts[newCount++] = list->instructions[j];
             }
             // move to the next function
             i = funcEnd;

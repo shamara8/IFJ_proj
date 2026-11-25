@@ -42,11 +42,19 @@ void tableDtor(symtable *table) {
         /** check to see if the item isnt empty and isnt deleted */
         if (!table->items[i].isEmpty && !table->items[i].isDeleted) {
             free(table->items[i].key);
+            // freeing the symbol data if it exists
+            if (table->items[i].data != NULL){
+                // freeing parameters for a function if they exist
+                if (table->items[i].data->symbolType == symbolFunc &&
+                    table->items[i].data->funcData.paramType != NULL){
+                        free(table->items[i].data->funcData.paramType);
+                }
+                free(table->items[i].data);
+            }
         }
     }
     free(table->items);
     free(table);
-    return;
 }
 
 void tableResize(symtable *table) {

@@ -12,8 +12,10 @@ typedef struct {
     Scanner *scanner;   /**< scanner used for the parser */
     Token currentToken; /**< current token */
     Token nextToken;    /**< next token */
-    bool hasProlog;
-    bool hasMainFunc; /**< true if the program already has a main func, false otherwise */
+    bool hasProlog;     /**< true if the program already has a prolog, false otherwise */
+    bool hasMainFunc;   /**< true if the program already has a main func, false otherwise */
+    ASTNode* root;
+    Stack* activeStack;
 } Parser;
 
 /**

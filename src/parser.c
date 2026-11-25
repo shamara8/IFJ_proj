@@ -5,6 +5,8 @@
 #include <string.h>
 
 #include "parser.h"
+#include "ast.h"
+#include "stack.h"
 
 Token tokIgnore = {TOK_IGNORE};
 bool fileIndented = false;
@@ -34,6 +36,8 @@ void parserInit(Parser *p, Scanner *s, nlRule rule) {
     p->nextToken = tokIgnore;
     p->hasProlog = false;
     p->hasMainFunc = false;
+    p->root = NULL;
+    p->activeStack = NULL;
 }
 
 void prologCheck(Parser *p) {
@@ -90,6 +94,15 @@ void parserFree(Parser *p) {
     if (p->nextToken.type != tokIgnore.type) {
         tokenDtor(&(p->nextToken));
     }
+    if (p->activeStack != NULL){
+        for (int i = 0; i <= p->activeStack->top; i++){
+            if (p->activeStack->items[i].node != NULL){
+                NodeFree(p->activeStack->items[i].node);
+            }
+        }
+        stackDtor(p->activeStack);
+        p->activeStack = NULL;
+    }
 }
 
 // Check if token is really an identifier
@@ -112,6 +125,7 @@ static void consumeBlockStart(Parser *p) {
 
 ASTNode *parseProgram(Parser *p) {
     ASTNode *programNode = nodeNew(nodeProgram, p->currentToken.pos.line, p->currentToken.pos.col);
+    p->root = programNode;
     // the program has to start with 'import "ifj26.*"'
     prologCheck(p);
     parseGlobalElementList(p, programNode);
@@ -625,6 +639,7 @@ void parseNextArgument(Parser *p, ASTNode *callNode) {
 ASTNode *parseExpression(Parser *p, nlRule rule) {
     (void)rule;
     Stack *stack = stackCtor();
+    p->activeStack = stack;
     StackItem dollar = {.type = terminal, .tokenType = TOK_START};
     push(stack, dollar);
 
@@ -745,6 +760,7 @@ ASTNode *parseExpression(Parser *p, nlRule rule) {
         exit(2);
     }
     ASTNode *result = stack->items[1].node;
+    p->activeStack = NULL;
     stackDtor(stack);
     return result;
 }

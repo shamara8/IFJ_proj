@@ -1,9 +1,12 @@
+/**
+ * @file main.c
+ * @brief Main file for the compiler
+ */
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 
 #include "codegen.h"
-#include "optimizer.h"
 #include "parser.h"
 #include "scanner.h"
 #include "semantic.h"
@@ -37,6 +40,9 @@ static void cleanup(void) {
     if (compiler->root != NULL) {
         NodeFree(compiler->root);
         compiler->root = NULL;
+    } else if (compiler->parser.root != NULL){
+        NodeFree(compiler->parser.root);
+        compiler->parser.root = NULL;
     }
 
     if (compiler->parserInicialized) {

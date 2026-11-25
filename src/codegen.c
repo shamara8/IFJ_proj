@@ -30,7 +30,54 @@ void InstructionListAdd(InstructionList *list, Instruction inst) {
     list->instructions[list->count++] = inst;
 }
 
+/**
+ * @brief Checks if the operand has an allocated string
+
+ * @param op The operand to check
+ * @return true if the operand has an allocated string, false otherwise
+ */
+static bool hasAllocatedString(Operand op){
+    return (op.type == OP_VAR || op.type == OP_LABEL ||
+            op.type == OP_STRING || op.type == OP_TYPE);
+}
+
+/**
+ * @brief Frees the memory allocated for an operand
+
+ * @param list The instruction list
+ * @param startIdx The index to start searching from
+ * @param op The operand to free
+ */
+static void freeOperand(InstructionList* list, int startIdx, Operand* op){
+    if (!hasAllocatedString(*op) || op->value.name == NULL) return;
+    // get name of operand and check if it is used in any instruction
+    char* target = op->value.name;
+    for (int i = startIdx; i < list->count; i++){
+        if (hasAllocatedString(list->instructions[i].dst) &&
+            list->instructions[i].dst.value.name == target){
+                list->instructions[i].dst.value.name = NULL;
+        }
+        if (hasAllocatedString(list->instructions[i].src1) &&
+            list->instructions[i].src1.value.name == target){
+                list->instructions[i].src1.value.name = NULL;
+        }
+        if (hasAllocatedString(list->instructions[i].src2) &&
+            list->instructions[i].src2.value.name == target){
+                list->instructions[i].src2.value.name = NULL;
+        }
+    }
+    free(target);
+}
+
 void InstructionListFree(InstructionList *list) {
+    if (list == NULL || list->instructions == NULL) return;
+    // freeing each operand in each instruction
+    for (int i = 0; i < list->count; i++){
+        freeOperand(list, i, &list->instructions[i].dst);
+        freeOperand(list, i, &list->instructions[i].src1);
+        freeOperand(list, i, &list->instructions[i].src2);
+    }
+    // free the list itself
     free(list->instructions);
     list->instructions = NULL;
     list->count = 0;
@@ -313,7 +360,7 @@ Operand genStatement(Codegen *codegen, ASTNode *node) {
         char i[DEFAULT_SIZE];
         sprintf(i, "LF@%s", node->data.forn.var);
         Operand iOp = opVar(i);
-        fillInstruction(codegen, INST_DEFVAR, iOp, opNone(), opNone());
+        fillInstruction(codegen, INST_DEFVAR, opVar(i), opNone(), opNone());
         Operand from = genExpression(codegen, node->data.forn.from);
         fillInstruction(codegen, INST_MOVE, iOp, from, opNone());
         Operand to = genExpression(codegen, node->data.forn.to);
