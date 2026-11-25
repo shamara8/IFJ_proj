@@ -8,13 +8,13 @@
 
 #include "semantic.h"
 
-symtable *globalTable = NULL; // setting the global tables and the function pointer to NULL
-symtable *currentTable = NULL;
+Symtable *globalTable = NULL; // setting the global tables and the function pointer to NULL
+Symtable *currentTable = NULL;
 ASTNode *currentFunction = NULL;
 
 void enterScope() {
     // creating a new table
-    symtable *newTable = tableInit(50);
+    Symtable *newTable = tableInit(50);
     // connecting it to the parent
     newTable->parent = currentTable;
     // setting the curent table to the new table
@@ -24,7 +24,7 @@ void enterScope() {
 void exitScope() {
     if (currentTable == NULL)
         return;
-    symtable *parentTable = currentTable->parent;
+    Symtable *parentTable = currentTable->parent;
     // destroying the current table
     tableDtor(currentTable);
     // moving pointer to parent
@@ -269,7 +269,7 @@ void checkFunction(ASTNode *function) {
     } else {
         // saving the return type to the table if function is already saved in the table
         function->data.func.retType = bodyType;
-        tableItem *item = tableSearch(globalTable, function->data.func.name);
+        TableItem *item = tableSearch(globalTable, function->data.func.name);
         if (item != NULL) {
             item->data->dataType = bodyType;
         }
@@ -327,7 +327,7 @@ dataType checkStmt(ASTNode *statement) {
         return typeUnit;
     }
     case nodeAssign: {
-        tableItem *item = tableSearchScope(currentTable, statement->data.assign.name);
+        TableItem *item = tableSearchScope(currentTable, statement->data.assign.name);
         // if the item being assigned isn't a variable exit
         if (item == NULL || item->data->symbolType != symbolVar) {
             fprintf(stderr, "Error, value doesn't exist\n");
@@ -489,7 +489,7 @@ dataType checkExpr(ASTNode *expr) {
 
     case nodeIdent: {
         // find the identifier, exit if not a variable
-        tableItem *item = tableSearchScope(currentTable, expr->data.ident.name);
+        TableItem *item = tableSearchScope(currentTable, expr->data.ident.name);
         if (!item || item->data->symbolType != symbolVar) {
             fprintf(stderr, "Error, not a variable\n");
             exit(3);
@@ -506,7 +506,7 @@ dataType checkExpr(ASTNode *expr) {
 
     case nodeCall: {
         // find the called function in the table, if not a function exit
-        tableItem *item = tableSearch(globalTable, expr->data.call.name);
+        TableItem *item = tableSearch(globalTable, expr->data.call.name);
         if (!item || item->data->symbolType != symbolFunc) {
             fprintf(stderr, "Error, not a function\n");
             exit(3);

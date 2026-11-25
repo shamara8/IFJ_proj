@@ -1,6 +1,6 @@
 /**
  * @file symtable.c
- * @brief Implementation of symtable functions
+ * @brief Implementation of Symtable functions
  */
 #include "symtable.h"
 #include <stdbool.h>
@@ -8,13 +8,13 @@
 #include <stdlib.h>
 #include <string.h>
 
-symtable *tableInit(int capacity) {
-    symtable *table = malloc(sizeof(symtable));
+Symtable *tableInit(int capacity) {
+    Symtable *table = malloc(sizeof(Symtable));
     if (table == NULL) {
         fprintf(stderr, "Error: Memory allocation failed\n");
         return NULL;
     }
-    tableItem *item = malloc(capacity * sizeof(tableItem));
+    TableItem *item = malloc(capacity * sizeof(TableItem));
     if (item == NULL) {
         fprintf(stderr, "Error: Memory allocation failed\n");
         return NULL;
@@ -34,7 +34,7 @@ symtable *tableInit(int capacity) {
     return table;
 }
 
-void tableDtor(symtable *table) {
+void tableDtor(Symtable *table) {
     if (table == NULL)
         return;
     for (int i = 0; i < table->capacity; ++i) {
@@ -56,13 +56,13 @@ void tableDtor(symtable *table) {
     free(table);
 }
 
-void tableResize(symtable *table) {
+void tableResize(Symtable *table) {
     /** saving the old capacity and items array */
     int oldCap = table->capacity;
-    tableItem *oldItems = table->items;
+    TableItem *oldItems = table->items;
     /** increasing capacity */
     int newCap = oldCap * 2 + 1;
-    table->items = malloc(newCap * sizeof(tableItem));
+    table->items = malloc(newCap * sizeof(TableItem));
     /** setting every space to empty */
     for (int i = 0; i < newCap; ++i) {
         table->items[i].isEmpty = true;
@@ -84,7 +84,7 @@ void tableResize(symtable *table) {
 }
 
 /** using the DJB map/hash function from the lecture */
-unsigned long hash(symtable *table, const char *key) {
+unsigned long hash(Symtable *table, const char *key) {
     unsigned long hash = 5381;
     int c = 0;
     while ((c = (unsigned char)*key++) != '\0') {
@@ -94,7 +94,7 @@ unsigned long hash(symtable *table, const char *key) {
     return hash % table->capacity;
 }
 
-tableItem *tableSearch(symtable *table, const char *key) {
+TableItem *tableSearch(Symtable *table, const char *key) {
     unsigned long hashIndex = hash(table, key);
     unsigned long startIndex = hashIndex;
     if (table->size > 0) {
@@ -113,10 +113,10 @@ tableItem *tableSearch(symtable *table, const char *key) {
     return NULL;
 }
 
-tableItem *tableSearchScope(symtable *table, const char *key) {
+TableItem *tableSearchScope(Symtable *table, const char *key) {
     if (table == NULL || key == NULL)
         return NULL;
-    tableItem *item = tableSearch(table, key);
+    TableItem *item = tableSearch(table, key);
     if (item != NULL)
         return item;
     if (table->parent != NULL) {
@@ -125,7 +125,7 @@ tableItem *tableSearchScope(symtable *table, const char *key) {
     return NULL;
 }
 
-void tableInsert(symtable *table, const char *key, SymbolData *data) {
+void tableInsert(Symtable *table, const char *key, SymbolData *data) {
     /** if the key is already anywhere in the table nothing happens */
     if (tableSearch(table, key) != NULL) {
         return;
@@ -146,9 +146,9 @@ void tableInsert(symtable *table, const char *key, SymbolData *data) {
     table->size++;
 }
 
-void tableDelete(symtable *table, char *key) {
+void tableDelete(Symtable *table, char *key) {
     /** if the item exists */
-    tableItem *item = tableSearch(table, key);
+    TableItem *item = tableSearch(table, key);
     if (item != NULL) {
         free(item->key);
         item->isDeleted = true;
