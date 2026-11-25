@@ -41,4 +41,7 @@ docs:
 clean:
 	rm -rf $(OBJS) $(EXEC) docs
 
+zip:
+	zip -r xhamars00.zip rozdeleni rozsireni dokumentace.pdf src/*.c src/*.h include/*.h Makefile
+
 .PHONY: build all check build-check docs clean
