@@ -5,6 +5,7 @@
 #include "codegen.h"
 #include "ast.h"
 #include "optimizer.h"
+#include "symtable.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -190,75 +191,63 @@ Operand tempVar(Codegen *codegen) {
 }
 
 void genCode(Codegen *codegen, ASTNode *root) {
+    // Create frame and call main function, then exit
+    fillInstruction(codegen, INST_CREATEFRAME, opNone(), opNone(), opNone());
+    fillInstruction(codegen, INST_CALL, opLabel("$main"), opNone(), opNone());
+    fillInstruction(codegen, INST_EXIT, opInt(0), opNone(), opNone());
 
-    for (int i = 0; i < root->data.program.funcs.count; i++) {
-        ASTNode *function = root->data.program.funcs.items[i];
-
-        if (function->data.func.isMain) {
-            // If the function is main, create a label
-            fillInstruction(codegen, INST_LABEL, opLabel("$main"), opNone(), opNone());
-
-            // Create new frame and push on the stack
-            fillInstruction(codegen, INST_CREATEFRAME, opNone(), opNone(), opNone());
-            fillInstruction(codegen, INST_PUSHFRAME, opNone(), opNone(), opNone());
-
-            // Reset variable count and set the current function name
-            codegen->varCount = 0;
-            // codegen->function = function->data.func.name;
-            if (function->data.func.body != NULL)
-                genStatement(codegen, function->data.func.body);
-
-            // Pop the frame and exit the program
-            fillInstruction(codegen, INST_POPFRAME, opNone(), opNone(), opNone());
-            fillInstruction(codegen, INST_EXIT, opInt(0), opNone(), opNone());
-        }
-    }
-
+    // For all functions
     for (int i = 0; i < root->data.program.funcs.count; i++) {
         ASTNode *function = root->data.program.funcs.items[i];
 
         char label[DEFAULT_SIZE];
         if (function->data.func.isMain) {
-            continue;
-        }
-        // For every other function than main, create label and push frame
-        else {
+            sprintf(label, "$main");
+        } else {
             sprintf(label, "$%s", function->data.func.name);
-            fillInstruction(codegen, INST_LABEL, opLabel(label), opNone(), opNone());
-            fillInstruction(codegen, INST_PUSHFRAME, opNone(), opNone(), opNone());
-
-            codegen->varCount = 0;
-            // codegen->function = function->data.func.name;
-
-            // If the function has return type, create a variable for the return value
-            if (function->data.func.hasRetType) {
-                fillInstruction(codegen, INST_DEFVAR, opVar("LF@$retval"), opNone(), opNone());
-            }
-            // For every parameter of the function, create a variable
-            for (int p = 0; p < function->data.func.params.count; p++) {
-                ASTNode *param = function->data.func.params.items[p];
-                char paramName[DEFAULT_SIZE];
-                char paramSlot[DEFAULT_SIZE];
-                sprintf(paramName, "LF@%s", param->data.ident.name);
-                sprintf(paramSlot, "LF@$%d", p);
-
-                fillInstruction(codegen, INST_DEFVAR, opVar(paramName), opNone(), opNone());
-                fillInstruction(codegen, INST_MOVE, opVar(paramName), opVar(paramSlot), opNone());
-            }
-
-            // If the function has a body, generate code for it
-            if (function->data.func.body != NULL) {
-                Operand tmp = genStatement(codegen, function->data.func.body);
-
-                if (function->data.func.hasRetType && tmp.type != OP_NONE) {
-                    fillInstruction(codegen, INST_MOVE, opVar("LF@$retval"), tmp, opNone());
-                }
-            }
-
-            // Pop the frame and return from the function
-            fillInstruction(codegen, INST_POPFRAME, opNone(), opNone(), opNone());
-            fillInstruction(codegen, INST_RETURN, opNone(), opNone(), opNone());
         }
+
+        // Create label and push frame
+        fillInstruction(codegen, INST_LABEL, opLabel(label), opNone(), opNone());
+        fillInstruction(codegen, INST_PUSHFRAME, opNone(), opNone(), opNone());
+
+        codegen->varCount = 0;
+
+        // Create a variable for the return value and set it to nil
+        fillInstruction(codegen, INST_DEFVAR, opVar("LF@$retval"), opNone(), opNone());
+        fillInstruction(codegen, INST_MOVE, opVar("LF@$retval"), opNil(), opNone());
+
+        // For every parameter of the function, create a variable
+        for (int p = 0; p < function->data.func.params.count; p++) {
+            ASTNode *param = function->data.func.params.items[p];
+            char paramName[DEFAULT_SIZE];
+            char paramSlot[DEFAULT_SIZE];
+            sprintf(paramName, "LF@%s", param->data.ident.name);
+            sprintf(paramSlot, "LF@$%d", p);
+
+            fillInstruction(codegen, INST_DEFVAR, opVar(paramName), opNone(), opNone());
+            fillInstruction(codegen, INST_MOVE, opVar(paramName), opVar(paramSlot), opNone());
+        }
+
+        // If the function has a body, generate code for it
+        if (function->data.func.body != NULL) {
+            Operand tmp = genStatement(codegen, function->data.func.body);
+
+            if (function->data.func.hasRetType && tmp.type != OP_NONE) {
+                // Convert to float if needed
+                if (function->data.func.retType == typeDouble && function->data.func.body->exprType == typeInt) {
+                    Operand conv = tempVar(codegen);
+                    fillInstruction(codegen, INST_DEFVAR, conv, opNone(), opNone());
+                    fillInstruction(codegen, INST_INT2FLOAT, conv, tmp, opNone());
+                    tmp = conv;
+                }
+                fillInstruction(codegen, INST_MOVE, opVar("LF@$retval"), tmp, opNone());
+            }
+        }
+
+        // Pop frame and return from the function
+        fillInstruction(codegen, INST_POPFRAME, opNone(), opNone(), opNone());
+        fillInstruction(codegen, INST_RETURN, opNone(), opNone(), opNone());
     }
 
     optimize(codegen);
@@ -319,6 +308,11 @@ Operand genStatement(Codegen *codegen, ASTNode *node) {
     }
 
     case nodeIf: {
+        // If it is expression, use expression logic
+        if (node->data.ifn.isExpression) {
+            return genExpression(codegen, node);
+        }
+
         // Generate unique labels for the else and end of the if statement
         int ifId = codegen->labelCount++;
         char elseLabel[DEFAULT_SIZE];
@@ -351,6 +345,13 @@ Operand genStatement(Codegen *codegen, ASTNode *node) {
         // If the return statement has a value, generate code for it and move it to the return value variable
         if (node->data.ret.value != NULL) {
             Operand op = genExpression(codegen, node->data.ret.value);
+            // Convert to float if needed
+            if (node->exprType == typeDouble && node->data.ret.value->exprType == typeInt) {
+                Operand conv = tempVar(codegen);
+                fillInstruction(codegen, INST_DEFVAR, conv, opNone(), opNone());
+                fillInstruction(codegen, INST_INT2FLOAT, conv, op, opNone());
+                op = conv;
+            }
             fillInstruction(codegen, INST_MOVE, opVar("LF@$retval"), op, opNone());
         }
         fillInstruction(codegen, INST_POPFRAME, opNone(), opNone(), opNone());
@@ -510,6 +511,11 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
                 fillInstruction(codegen, INST_INT2STR, tmp, arg, opNone());
             } else if (node->data.call.args.items[0]->exprType == typeDouble) {
                 fillInstruction(codegen, INST_FLOAT2STR, tmp, arg, opNone());
+            } else if (node->data.call.args.items[0]->exprType == typeString) {
+                fillInstruction(codegen, INST_MOVE, tmp, arg, opNone());
+            } else if (node->data.call.args.items[0]->exprType == typeBool) {
+                fillInstruction(codegen, INST_MOVE, tmp, arg, opNone());
+                // TODO: conversion of bool to string
             } else {
                 fillInstruction(codegen, INST_MOVE, tmp, arg, opNone());
             }
@@ -537,16 +543,34 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
         }
         // Create new frame for non-built-in functions and push it to stack, get args and call the function
         else {
-            fillInstruction(codegen, INST_CREATEFRAME, opNone(), opNone(), opNone());
-            for (int p = 0; p < node->data.call.args.count; p++) {
-                Operand arg = genExpression(codegen, node->data.call.args.items[p]);
-                char paramSlot[DEFAULT_SIZE];
-                sprintf(paramSlot, "TF@$%d", p);
-
-                fillInstruction(codegen, INST_DEFVAR, opVar(paramSlot), opNone(), opNone());
-                fillInstruction(codegen, INST_MOVE, opVar(paramSlot), arg, opNone());
+            // All arguments of a function are stored in array before calling the function
+            int argCount = node->data.call.args.count;
+            Operand *args = NULL;
+            if (argCount > 0) {
+                args = malloc(argCount * sizeof(Operand));
+                if (args == NULL) {
+                    exit(99);
+                }
+                for (int i = 0; i < argCount; i++) {
+                    args[i] = genExpression(codegen, node->data.call.args.items[i]);
+                }
             }
 
+            // Create new frame for function and add arguments to it
+            fillInstruction(codegen, INST_CREATEFRAME, opNone(), opNone(), opNone());
+            for (int i = 0; i < argCount; i++) {
+                char paramSlot[DEFAULT_SIZE];
+                sprintf(paramSlot, "TF@$%d", i);
+
+                fillInstruction(codegen, INST_DEFVAR, opVar(paramSlot), opNone(), opNone());
+                fillInstruction(codegen, INST_MOVE, opVar(paramSlot), args[i], opNone());
+            }
+
+            if (args != NULL) {
+                free(args);
+            }
+
+            // Call function and get return value
             char funcLabel[DEFAULT_SIZE];
             sprintf(funcLabel, "$%s", node->data.call.name);
             fillInstruction(codegen, INST_CALL, opLabel(funcLabel), opNone(), opNone());
@@ -704,6 +728,10 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
     }
 
     case nodeIf: {
+        // If it is statement, use statement logic
+        if (!node->data.ifn.isExpression) {
+            return genStatement(codegen, node);
+        }
         // Generate unique labels for the else and end of the if statement
         int ifId = codegen->labelCount++;
         char elseLabel[DEFAULT_SIZE];
@@ -817,3 +845,7 @@ void printInstructions(Codegen *codegen) {
     }
 }
 // TODO: CHECK DEFAULTSIZE STATIC ARRAYS FOR LONGER NAMES OF FUNCS
+// TODO: toStr BOOL CONVERSION
+// TODO: IF STATEMENTS CHECK IF WITHOUT ELSE
+// TODO: FREE INSTRUCTION LIST
+// TODO: FIX RETURN TYPES CONVERSION

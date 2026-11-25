@@ -19,7 +19,7 @@ typedef enum {
     OP_BOOL,   /**< Boolean operand */
     OP_NIL,    /**< Nil operand */
     OP_LABEL,  /**< Label operand (JUMP, CALL...) */
-    OP_TYPE,
+    OP_TYPE,   /**< Int, Float... (used in read) */
     OP_NONE, /**< No operand */
 } OperandType;
 
