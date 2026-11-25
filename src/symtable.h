@@ -1,3 +1,7 @@
+/**
+ * @file symtable.h
+ * @brief Symtable header file
+ */
 #ifndef SYMTABLE_H
 #define SYMTABLE_H
 #include <stdbool.h>

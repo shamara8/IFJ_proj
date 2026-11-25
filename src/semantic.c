@@ -1,3 +1,7 @@
+/**
+ * @file semantic.c
+ * @brief Semantic analysis implementation
+ */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

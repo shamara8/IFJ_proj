@@ -1,3 +1,7 @@
+/**
+ * @file codegen.h
+ * @brief Code generation header file
+ */
 #ifndef CODEGEN_H
 #define CODEGEN_H
 

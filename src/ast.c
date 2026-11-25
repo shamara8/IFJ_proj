@@ -1,3 +1,7 @@
+/**
+ * @file ast.c
+ * @brief AST implementation
+ */
 #include "ast.h"
 #include "symtable.h"
 #include <stdio.h>

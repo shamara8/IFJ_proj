@@ -1,3 +1,7 @@
+/**
+ * @file codegen.c
+ * @brief Code generation implementation
+ */
 #include "codegen.h"
 #include "ast.h"
 #include "optimizer.h"

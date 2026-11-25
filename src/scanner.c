@@ -1,3 +1,7 @@
+/**
+ * @file scanner.c
+ * @brief Scanner implementation
+ */
 #include <ctype.h>
 #include <stdbool.h>
 #include <stdio.h>

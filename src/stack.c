@@ -1,3 +1,7 @@
+/**
+ * @file stack.c
+ * @brief Stack implementation
+ */
 #include "stack.h"
 #include <stdio.h>
 #include <stdlib.h>

@@ -1,3 +1,7 @@
+/**
+ * @file optimizer.c
+ * @brief Optimization implementation
+ */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

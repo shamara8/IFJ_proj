@@ -1,3 +1,7 @@
+/**
+ * @file parser.c
+ * @brief Parser implementation
+ */
 #include <ctype.h>
 #include <stdbool.h>
 #include <stdio.h>

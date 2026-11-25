@@ -1,3 +1,7 @@
+/**
+ * @file stack.h
+ * @brief Stack header file
+ */
 #ifndef STACK_H
 #define STACK_H
 /**

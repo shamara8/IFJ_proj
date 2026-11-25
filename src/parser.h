@@ -1,3 +1,7 @@
+/**
+ * @file parser.h
+ * @brief Parser header file
+ */
 #ifndef PARSER_H
 #define PARSER_H
 #include "ast.h"

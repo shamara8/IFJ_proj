@@ -1,3 +1,7 @@
+/**
+ * @file ast.h
+ * @brief AST header file
+ */
 #ifndef AST_H
 #define AST_H
 #include "scanner.h"

@@ -2,7 +2,6 @@
  * @file symtable.c
  * @brief Implementation of symtable functions
  */
-
 #include "symtable.h"
 #include <stdbool.h>
 #include <stdio.h>

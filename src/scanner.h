@@ -1,3 +1,7 @@
+/**
+ * @file scanner.h
+ * @brief Scanner header file
+ */
 #ifndef SCANNER_H
 #define SCANNER_H
 
