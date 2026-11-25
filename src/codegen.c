@@ -373,45 +373,75 @@ Operand genStatement(Codegen *codegen, ASTNode *node) {
         fillInstruction(codegen, INST_DEFVAR, opVar(i), opNone(), opNone());
         Operand from = genExpression(codegen, node->data.forn.from);
         fillInstruction(codegen, INST_MOVE, iOp, from, opNone());
-        Operand to = genExpression(codegen, node->data.forn.to);
+        // Operand to = genExpression(codegen, node->data.forn.to);
+
+        Operand toExpr = genExpression(codegen, node->data.forn.to);
+        Operand to = tempVar(codegen);
+        fillInstruction(codegen, INST_DEFVAR, to, opNone(), opNone());
+        fillInstruction(codegen, INST_MOVE, to, toExpr, opNone());
 
         // If the loop has a custom step, generate code for it, else use a default of 1
-        Operand step;
-        if (node->data.forn.step != NULL) {
-            step = genExpression(codegen, node->data.forn.step);
+        Operand step = tempVar(codegen);
+        fillInstruction(codegen, INST_DEFVAR, step, opNone(), opNone());
+        if (node->data.forn.step == NULL) {
+            fillInstruction(codegen, INST_MOVE, step, opInt(1), opNone());
         } else {
-            step = opInt(1);
+            fillInstruction(codegen, INST_MOVE, step, genExpression(codegen, node->data.forn.step), opNone());
         }
 
-        // Generate unique labels for the start, end, and next iteration of the for loop
+        // Generate unique labels for the start, end, step, and next iteration of the for loop
         int forId = codegen->labelCount++;
         char forStartLabel[DEFAULT_SIZE];
         char forEndLabel[DEFAULT_SIZE];
         char forNextLabel[DEFAULT_SIZE];
+        char forStepLabel[DEFAULT_SIZE];
         sprintf(forStartLabel, "$forStart%d", forId);
         sprintf(forEndLabel, "$forEnd%d", forId);
         sprintf(forNextLabel, "$forNext%d", forId);
+        sprintf(forStepLabel, "$forStep%d", forId);
         Operand forStartOp = opLabel(forStartLabel);
         Operand forEndOp = opLabel(forEndLabel);
         Operand forNextOp = opLabel(forNextLabel);
+        Operand forStepOp = opLabel(forStepLabel);
 
-        // Start of the loop
+        // Exit with 40 if step is 0
+        fillInstruction(codegen, INST_JUMPIFNEQ, forStepOp, step, opInt(0));
+        fillInstruction(codegen, INST_EXIT, opInt(40), opNone(), opNone());
+        fillInstruction(codegen, INST_LABEL, forStepOp, opNone(), opNone());
+
+        // Generate temporary variables for comparison
+        Operand neg = tempVar(codegen);
         Operand tmp = tempVar(codegen);
+        Operand eq = tempVar(codegen);
+        fillInstruction(codegen, INST_DEFVAR, neg, opNone(), opNone());
         fillInstruction(codegen, INST_DEFVAR, tmp, opNone(), opNone());
+        fillInstruction(codegen, INST_DEFVAR, eq, opNone(), opNone());
 
+        // If step is negative set neg to true
+        fillInstruction(codegen, INST_LT, neg, step, opInt(0));
+
+        // Start of the for loop
         fillInstruction(codegen, INST_LABEL, forStartOp, opNone(), opNone());
-        // Check if the loop is inclusive (to or until)
-        if (node->data.forn.isInclusive == true) {
-            // If iteration value is freater than the "to" value, jump to the end of the loop
-            fillInstruction(codegen, INST_GT, tmp, iOp, to);
-            fillInstruction(codegen, INST_JUMPIFEQ, forEndOp, tmp, opBool(true));
-        } else if (node->data.forn.isInclusive == false) {
-            // If iteration value is greater or equal than the "to" value, jump to the end of the loop
-            fillInstruction(codegen, INST_LT, tmp, iOp, to);
-            fillInstruction(codegen, INST_JUMPIFEQ, forEndOp, tmp, opBool(false));
-        }
 
-        // Chcek for the guards, jump if some guard is false
+        // Check if i is less than to
+        fillInstruction(codegen, INST_LT, tmp, iOp, to);
+
+        // If i equals to and  continue cycle
+        fillInstruction(codegen, INST_EQ, eq, iOp, to);
+
+        // Check if i >= to or i < to
+        fillInstruction(codegen, INST_EQ, tmp, tmp, neg);
+
+        // Check if the loop is inclusive (to or until)
+        if (node->data.forn.isInclusive) {
+            fillInstruction(codegen, INST_NOT, eq, eq, opNone());
+            fillInstruction(codegen, INST_AND, tmp, tmp, eq);
+        } else {
+            fillInstruction(codegen, INST_OR, tmp, tmp, eq);
+        }
+        fillInstruction(codegen, INST_JUMPIFEQ, forEndOp, tmp, opBool(true));
+
+        // Chcek for the guards, jump if any guard is false
         for (int i = 0; i < node->data.forn.guards.count; i++) {
             Operand guard = genExpression(codegen, node->data.forn.guards.items[i]);
             fillInstruction(codegen, INST_JUMPIFEQ, forNextOp, guard, opBool(false));
@@ -422,6 +452,7 @@ Operand genStatement(Codegen *codegen, ASTNode *node) {
         fillInstruction(codegen, INST_LABEL, forNextOp, opNone(), opNone());
         fillInstruction(codegen, INST_ADD, iOp, iOp, step);
         fillInstruction(codegen, INST_JUMP, forStartOp, opNone(), opNone());
+
         // Create a label for the end of the loop
         fillInstruction(codegen, INST_LABEL, forEndOp, opNone(), opNone());
         return opNone();
@@ -550,6 +581,7 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
         else {
             // All arguments of a function are stored in array before calling the function
             int argCount = node->data.call.args.count;
+            SymbolData *sym = node->data.call.sym;
             Operand *args = NULL;
             if (argCount > 0) {
                 args = malloc(argCount * sizeof(Operand));
@@ -557,7 +589,18 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
                     exit(99);
                 }
                 for (int i = 0; i < argCount; i++) {
+                    // Convert argument from int to float if needed
                     args[i] = genExpression(codegen, node->data.call.args.items[i]);
+                    if (sym != NULL && i < sym->funcData.paramCount) {
+                        dataType paramType = sym->funcData.paramType[i];
+                        dataType argType = node->data.call.args.items[i]->exprType;
+                        if (paramType == typeDouble && argType == typeInt) {
+                            Operand conv = tempVar(codegen);
+                            fillInstruction(codegen, INST_DEFVAR, conv, opNone(), opNone());
+                            fillInstruction(codegen, INST_INT2FLOAT, conv, args[i], opNone());
+                            args[i] = conv;
+                        }
+                    }
                 }
             }
 

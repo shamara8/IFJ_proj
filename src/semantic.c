@@ -532,6 +532,7 @@ dataType checkExpr(ASTNode *expr) {
             }
         }
         // save the return type and return it
+        expr->data.call.sym = item->data;
         expr->exprType = item->data->dataType;
         return item->data->dataType;
     }
