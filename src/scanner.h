@@ -308,6 +308,14 @@ char getNextChar(Scanner *scanner);
 void addCurToTempToken(Scanner *scanner);
 
 /**
+ * @brief Processes a number token (integer or double) and returns a Token data structure
+ * @param scanner Pointer to the scanner data structure
+ * @param rule Newline rule to be applied
+ * @return Token data structure of the number token, or an error token if the number is invalid(e.g., no digits after a decimal point)
+ */
+Token processNumToken(Scanner *scanner, nlRule rule);
+
+/**
  * @brief Main scanner function, processes the next token from the input
  * @param scanner Pointer to the scanner data structure
  * @param rule Newline rule to be applied

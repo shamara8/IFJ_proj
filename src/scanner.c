@@ -177,6 +177,18 @@ void addCurToTempToken(Scanner *scanner) {
     return;
 }
 
+Token processNumToken(Scanner *scanner, nlRule rule){
+    // If not a digit or underscore
+    if (scanner->doubleLength == 0) {
+        // If there is no number after the decimal point, return an error
+        return (processToken(scanner, TOK_ERR, rule));
+    } else if (scanner->doubleLength >= 1) {
+        return (processToken(scanner, TOK_DOUBLE, rule));
+    } else {
+        return (processToken(scanner, TOK_INT, rule));
+    }
+}
+
 Token getNext(Scanner *scanner, nlRule rule) {
     Token token;
     scanner->tokenPos = scanner->curPos;
@@ -794,14 +806,22 @@ Token getNext(Scanner *scanner, nlRule rule) {
         case numberLoop:
             switch (scanner->cur) {
             case '.':
-                addCurToTempToken(scanner);
-                // If the number already is floating-point, return error
-                if (scanner->doubleLength >= 0) {
-                    token = processToken(scanner, TOK_ERR, rule);
-                    scanner->state = start;
-                    scanner->advance = false;
-                    return (token);
+                // If the number already is floating-point or there is no digit after the decimal point, return number and process the '.' as a separate token
+                if (scanner->doubleLength >= 0 || !isdigit((unsigned char)(scanner->next))) {
+                    // If the next character is not a letter or underscore (therefore not a valid id), return TOK_ERR
+                    if (!isalpha((unsigned char)(scanner->next)) && scanner->next != '_') {
+                        token = processToken(scanner, TOK_ERR, rule);
+                        scanner->state = start;
+                        scanner->advance = false;
+                        return (token);
+                    } else { // Else return the number and process the '.' as a separate token
+                        token = processNumToken(scanner, rule);
+                        scanner->state = start;
+                        scanner->advance = false;
+                        return (token);
+                    }
                 }
+                addCurToTempToken(scanner);
                 scanner->doubleLength++;
                 break;
             case 'e':
@@ -829,17 +849,7 @@ Token getNext(Scanner *scanner, nlRule rule) {
                     break;
                 } else {
                     // If not a digit or underscore
-                    if (scanner->doubleLength == 0) {
-                        // If there is no number after the decimal point, return an error
-                        token = processToken(scanner, TOK_ERR, rule);
-                        scanner->state = start;
-                        scanner->advance = false;
-                        return (token);
-                    } else if (scanner->doubleLength >= 1) {
-                        token = processToken(scanner, TOK_DOUBLE, rule);
-                    } else {
-                        token = processToken(scanner, TOK_INT, rule);
-                    }
+                    token = processNumToken(scanner, rule);
                     scanner->state = start;
                     scanner->advance = false; // Do not advance, since the current character is not part of the token
                     return (token);
@@ -930,6 +940,21 @@ Token getNext(Scanner *scanner, nlRule rule) {
         case zeroWait:
             switch (scanner->cur) {
             case '.':
+                // If the decimal point is followed by a non-digit, return the number and process the '.' as a separate token
+                if(!isdigit((unsigned char)(scanner->next))){
+                    // If the next character is not a letter or underscore (therefore not a valid id), return TOK_ERR
+                    if (!isalpha((unsigned char)(scanner->next)) && scanner->next != '_') {
+                        token = processToken(scanner, TOK_ERR, rule);
+                        scanner->state = start;
+                        scanner->advance = false;
+                        return (token);
+                    } else { // Else return the number and process the '.' as a separate token
+                        token = processToken(scanner, TOK_INT, rule);
+                        scanner->state = start;
+                        scanner->advance = false;
+                        return (token);
+                    }
+                }
                 addCurToTempToken(scanner);
                 scanner->doubleLength = 0;
                 scanner->state = numberLoop;
