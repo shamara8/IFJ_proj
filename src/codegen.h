@@ -377,4 +377,12 @@ char *getInstructionName(InstructionType type);
  */
 void printInstructions(Codegen *codegen);
 
+/**
+ * @brief Generates a temporary variable name and returns it as an operand
+ * 
+ * @param codegen Pointer to the codegen structure
+ * @return Operand representing the temporary variable
+ */
+Operand tempVar(Codegen *codegen);
+
 #endif
