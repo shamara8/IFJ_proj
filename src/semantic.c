@@ -537,7 +537,7 @@ dataType checkExpr(ASTNode *expr) {
         return item->data->dataType;
     }
 
-    case nodeUnOp: {
+    case nodeUnOp:
         // get the operation data
         dataType opType = checkExpr(expr->data.un.operand);
         // if it's '!' the expression it's used on must be a boolean
@@ -561,9 +561,9 @@ dataType checkExpr(ASTNode *expr) {
                 return opType;
             }
         }
-    }
+        break;
 
-    case nodeBinOp: {
+    case nodeBinOp:
         // the expression is 'id.method'
         // the methods can only be: toString, toInt, length, floor
         // if a different method is used exit else return the return type of the used method
@@ -695,7 +695,6 @@ dataType checkExpr(ASTNode *expr) {
                 }
             }
         }
-    }
     default:
         break;
     }

@@ -13,7 +13,7 @@
 #include "scanner.h"
 #include "stack.h"
 
-Token tokIgnore = {TOK_IGNORE};
+Token tokIgnore = {TOK_IGNORE, {0, 0}, {NULL}};
 bool fileIndented = false;
 
 // clang-format off
