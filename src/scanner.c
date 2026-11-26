@@ -733,6 +733,8 @@ Token getNext(Scanner *scanner, nlRule rule) {
                 scanner->commentNewline = true; // Set the flag to indicate a newline was encountered
                 break;
             case '\0':
+                scanner->state = start;
+                scanner->advance = false;
                 scanner->tokenPos = scanner->curPos; // Update token position to the current position
                 token = processToken(scanner, TOK_ERR, rule);
                 return (token);
@@ -774,6 +776,8 @@ Token getNext(Scanner *scanner, nlRule rule) {
                 scanner->state = commentBlockLoop;
                 break;
             case '\0':
+                scanner->state = start;
+                scanner->advance = false;
                 scanner->tokenPos = scanner->curPos; // Update token position to the current position
                 token = processToken(scanner, TOK_ERR, rule);
                 return (token);
