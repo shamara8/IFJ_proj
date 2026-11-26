@@ -621,7 +621,6 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
             fillInstruction(codegen, INST_EXIT,  opInt(40),         opNone(), opNone());
             // End of cycle
             fillInstruction(codegen, INST_LABEL, opLabel(endLabel), opNone(), opNone());
-
         }
         else if (strcmp(node->data.call.name, "ord") == 0) {
             Operand arg0 = genExpression(codegen, node->data.call.args.items[0]);
@@ -775,6 +774,29 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
             return tmp;
         }
 
+        if(node->data.bin.op == TOK_AND || node->data.bin.op == TOK_OR){
+            int logicId = codegen->labelCount++;
+            char endLabel[DEFAULT_SIZE];
+            sprintf(endLabel, "$logicEnd%d", logicId);
+
+            Operand tmp = tempVar(codegen);
+            fillInstruction(codegen, INST_DEFVAR, tmp, opNone(), opNone());
+
+            Operand left = genExpression(codegen, node->data.bin.left);
+            bool isAnd = (node->data.bin.op == TOK_AND);
+
+            fillInstruction(codegen, INST_MOVE, tmp, opBool(!isAnd), opNone());
+            // If the left side is false for AND or true for OR, jump to the end of the expression
+            fillInstruction(codegen, INST_JUMPIFEQ, opLabel(endLabel), left, opBool(!isAnd));
+            
+            Operand right = genExpression(codegen, node->data.bin.right);
+
+            fillInstruction(codegen, INST_MOVE, tmp, right, opNone());
+            fillInstruction(codegen, INST_LABEL, opLabel(endLabel), opNone(), opNone());
+            
+            return tmp;
+        }
+
         // Convert the types of the operand if they are different, to make sure that both are the same type
         Operand left = genExpression(codegen, node->data.bin.left);
         Operand right = genExpression(codegen, node->data.bin.right);
@@ -836,10 +858,6 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
         else if (node->data.bin.op == TOK_GE) {
             fillInstruction(codegen, INST_LT, tmp, left, right);
             fillInstruction(codegen, INST_NOT, tmp, tmp, opNone());
-        } else if (node->data.bin.op == TOK_AND) {
-            fillInstruction(codegen, INST_AND, tmp, left, right);
-        } else if (node->data.bin.op == TOK_OR) {
-            fillInstruction(codegen, INST_OR, tmp, left, right);
         } else {
             return opNone();
         }
@@ -952,7 +970,7 @@ void printOperand(Operand op) {
 }
 
 char *getInstructionName(InstructionType type) {
-    for (int i = 0; i < sizeof(instructions) / sizeof(instructions[0]); i++) {
+    for (long unsigned int i = 0; i < sizeof(instructions) / sizeof(instructions[0]); i++) {
         if (instructions[i].type == type) {
             return instructions[i].name;
         }
@@ -982,8 +1000,3 @@ void printInstructions(Codegen *codegen) {
         printf("\n");
     }
 }
-// TODO: CHECK DEFAULTSIZE STATIC ARRAYS FOR LONGER NAMES OF FUNCS
-// TODO: toStr BOOL CONVERSION
-// TODO: IF STATEMENTS CHECK IF WITHOUT ELSE
-// TODO: FREE INSTRUCTION LIST
-// TODO: FIX RETURN TYPES CONVERSION
