@@ -560,7 +560,7 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
                 fillInstruction(codegen, INST_MOVE, tmp, opString("false"), opNone());
                 fillInstruction(codegen, INST_LABEL, opLabel(eLbl), opNone(), opNone());
             } else {
-                fillInstruction(codegen, INST_MOVE, tmp, arg, opNone());
+                fillInstruction(codegen, INST_MOVE, tmp, opString("()"), opNone());
             }
         } else if (strcmp(node->data.call.name, "toInt") == 0) {
             Operand arg = genExpression(codegen, node->data.call.args.items[0]);
@@ -678,8 +678,21 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
                     fillInstruction(codegen, INST_INT2STR, tmp, left, opNone());
                 } else if (node->data.bin.left->exprType == typeDouble) {
                     fillInstruction(codegen, INST_FLOAT2STR, tmp, left, opNone());
-                } else {
+                } else if (node->data.bin.left->exprType == typeString) {
                     fillInstruction(codegen, INST_MOVE, tmp, left, opNone());
+                } else if (node->data.bin.left->exprType == typeBool){
+                    int bId = codegen->labelCount++; // unique number for the labels
+                    char fLbl[DEFAULT_SIZE], eLbl[DEFAULT_SIZE];
+                    sprintf(fLbl, "bStrF%d", bId); // false label
+                    sprintf(eLbl, "bStrE%d", bId); // end label
+                    fillInstruction(codegen, INST_JUMPIFEQ, opLabel(fLbl), left, opBool(false));
+                    fillInstruction(codegen, INST_MOVE, tmp, opString("true"), opNone());
+                    fillInstruction(codegen, INST_JUMP, opLabel(eLbl), opNone(), opNone());
+                    fillInstruction(codegen, INST_LABEL, opLabel(fLbl), opNone(), opNone());
+                    fillInstruction(codegen, INST_MOVE, tmp, opString("false"), opNone());
+                    fillInstruction(codegen, INST_LABEL, opLabel(eLbl), opNone(), opNone());
+                } else {
+                    fillInstruction(codegen, INST_MOVE, tmp, opString("()"), opNone());
                 }
             } else if (strcmp(node->data.bin.right->data.ident.name, "toInt") == 0) {
                 fillInstruction(codegen, INST_FLOAT2INT, tmp, left, opNone());
