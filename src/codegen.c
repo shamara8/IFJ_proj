@@ -548,8 +548,17 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
             } else if (node->data.call.args.items[0]->exprType == typeString) {
                 fillInstruction(codegen, INST_MOVE, tmp, arg, opNone());
             } else if (node->data.call.args.items[0]->exprType == typeBool) {
-                fillInstruction(codegen, INST_MOVE, tmp, arg, opNone());
-                // TODO: conversion of bool to string
+                // no conversion from bool to string so we convert it manually
+                int bId = codegen->labelCount++; // unique number for the labels
+                char fLbl[DEFAULT_SIZE], eLbl[DEFAULT_SIZE];
+                sprintf(fLbl, "bStrF%d", bId); // false label
+                sprintf(eLbl, "bStrE%d", bId); // end label
+                fillInstruction(codegen, INST_JUMPIFEQ, opLabel(fLbl), arg, opBool(false));
+                fillInstruction(codegen, INST_MOVE, tmp, opString("true"), opNone());
+                fillInstruction(codegen, INST_JUMP, opLabel(eLbl), opNone(), opNone());
+                fillInstruction(codegen, INST_LABEL, opLabel(fLbl), opNone(), opNone());
+                fillInstruction(codegen, INST_MOVE, tmp, opString("false"), opNone());
+                fillInstruction(codegen, INST_LABEL, opLabel(eLbl), opNone(), opNone());
             } else {
                 fillInstruction(codegen, INST_MOVE, tmp, arg, opNone());
             }

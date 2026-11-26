@@ -256,6 +256,7 @@ void checkFunction(ASTNode *function) {
         // if the function is declared on one line
         bodyType = checkStmt(funcBody);
     }
+    funcBody->exprType = bodyType;
     // controling the function return type if declared
     if (function->data.func.hasRetType) {
         dataType expRet = function->data.func.retType;
