@@ -6,6 +6,25 @@
 \usepackage{amsthm}
 \usepackage{float}
 \usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{automata,positioning,arrows.meta}
+\usepackage{pdflscape}
+\usepackage{svg}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[slovak]{babel}
+\usepackage{enumitem}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{array}
+
+% pomocné makrá
+\newcommand{\tok}[1]{\texttt{\detokenize{#1}}}             % tokeny: \tok{TOK_ID}
+\newcommand{\nt}[1]{\texttt{\textless #1\textgreater}}     % neterminály: \nt{statement}
+\renewcommand{\dq}{\texttt{\char`\"}}               % znak "
+\newcommand{\bs}{\texttt{\textbackslash}}         % znak \
+\newcommand{\nl}{\texttt{\textbackslash n}}       % \n
+\newcommand{\nul}{\texttt{\textbackslash 0}}      % \0
 
 \begin{document}
 
@@ -21,38 +40,278 @@
             \vspace{\stretch{0.618}}
         \end{center}
         \hfill
+        
+        \begin{center} 
+        \url{https://github.com/shamara8/IFJ_proj} \\
+        \vspace{3mm}
+        Varianta: TRP-izp \\
+        \vspace{3mm}
+        Rozšírenia: FUNEXP, BOOLTHEN, CONTROL, VALMEM \\
+        \end{center}
+        
         \begin{center}
         \LARGE 
-            \begin{tabular}{l  l}
-                 Štefan Hamara  & xhamars00 \\  
-                 Frederik Remeň & xremenf00 \\
-                 Kristián Dlhoš & xdlhosk00 \\
-                 Monika Kanová  & xkanovm00 \\
+            \begin{tabular}{l  l  l  l}
+                 \textbf{Štefan Hamara}  & \textbf{xhamars00} & \textbf{281932} & 25\%\\  
+                 Frederik Remeň & xremenf00 & 282090 & 25\%\\
+                 Kristián Dlhoš & xdlhosk00 & 282215 & 25\%\\
+                 Monika Kaňová  & xkanovm00 & 281741 & 25\%\\
             \end{tabular}
         \end{center}
+
         \today
     \end{titlepage}
     
     \setcounter{page}{1}
     \tableofcontents
     \newpage
+    
+    \section{Úvod}
+    \subsection*{Rozdelenie práce v tíme}
 
-    \section{Introduction}
+    \begin{table}[h]
+        \centering
+        \begin{tabular}{@{}ll@{}}
+            \toprule
+            \textbf{Člen tímu} & \textbf{Podiel na riešení} \\
+            \midrule
+            Štefan Hamara    & scanner, generátor kódu, dokumentácia \\
+            Frederik Remeň   & generátor kódu \\
+            Kristián Dlhoš   & parser, sémantická analýza, AST, tabuľka symbolov, optimalizátor \\
+            Monika Kaňová    & parser, AST, dokumentácia \\
+            \bottomrule
+        \end{tabular}
+    \end{table} 
+    Jednotlivé časti kódu sme si navzájom kontrolovali, často používali techniku párového programovania, využívali sme aj testy na jednotlivé časti prekladača implementované s pomocou generatívnej AI (bližší popis v sekcii 2). \\
+    V tíme sme pravidelne komunikovali prostredníctvom Discordu a pracovali sme v gite na jednotlivých vetvách, ktoré sme priebežne zlučovali do vetvy \texttt{main}. \\
+    Zdrojový kód sme formátovali jednotne pomocou nástroja \texttt{clang-format}. \\
+
+    \section{Popis využitia AI}
+    AI sme v projekte využívali primárne pri debuggovaní a na generovanie konkrétnych testov častí prekladača. Občasne sme AI používali aj na generovanie útržkov kódu, pričom každý takýto kód je riadne okomentovaný a skontrolovaný. \\
+    Použité AI nástroje: Claude Opus, Claude Sonnet, Gemini Argon, Deepseek
     
-    Lorem Ipsum
+    \clearpage
+
+    \section{Blokový schémat prekladača}
+    \includegraphics[width=1\linewidth]{prekladac.drawio.png} \\
+
+    \section{Popis modulov prekladača}
     
-    \subsection{Lorem}
-    Lorem$\colon$
+    \subsection{Lexikálny analyzátor (\texttt{scanner.c}, \texttt{scanner.h})}
+    Lexikálny analyzátor je reprezentovaný konečným deterministickým automatom s jedným lookahead charakterom. Odsadenie sleduje zásobníkom úrovní (\texttt{INDENT}/\texttt{DEDENT}), vnorené komentáre a zátvorky počítadlami hĺbky a pravidlo pre koniec riadku preberá od parsera (\texttt{nlRule}).
+    
+    \subsection{Syntaktický analyzátor (\texttt{parser.c}, \texttt{parser.h})}
+    Zabezpečuje syntaktickú analýzu vstupného programu na základe LL(1) gramatiky s lookahead tokenom, výrazy predáva precedenčnej analýze riadenej tabuľkou, a počas analýzy zároveň vytvára uzly AST.
+
+    \subsection{Zásobník (\texttt{stack.c}, \texttt{stack.h})}
+    Zásobník s pevnou kapacitou uchováva terminály, neterminály a zarážky \texttt{shift} potrebné pre precedenčnú analýzu výrazov.
+
+    \subsection{Abstraktný syntaktický strom (\texttt{ast.c}, \texttt{ast.h})}
+    Uzly sú zjednotením (\texttt{union}) rozlíšeným typom uzla, zoznamy potomkov sú dynamické polia so zdvojnásobovaním kapacity a rekurzívne uvoľňovanie pamäte vlastní celý podstrom.
+    
+    \subsection{Tabuľka symbolov (\texttt{symtable.c}, \texttt{symtable.h})}
+    Hashovacia tabuľka s funkciou DJB, otvoreným adresovaním a lineárnym prehľadávaním. Zabezpečuje vkladanie, vyhľadávanie a odstraňovanie symbolov, automatické zväčšovanie tabuľky a vyhľadávanie symbolov v nadradených rozsahoch platnosti.
+    
+    \subsection{Sémantický analyzátor (\texttt{semantic.c}, \texttt{semantic.h})}
+    V prvom prechode sa do tabuľky symbolov zapíšu vstavané a používateľom definované funkcie do globálnej tabuľky a overí \texttt{main}. V druhom kontroluje telá funkcií: kontroluje sa deklarácia a viditeľnosť premenných, typová zhoda výrazov, priradení a volaní funkcií i podmienky a zároveň sa do uzlov AST dopĺňajú typy a odkazy na symboly pre ďalšie fázy prekladu.
+    
+    \subsection{Generátor kódu (\texttt{codegen.c}, \texttt{codegen.h})}
+    Rekurzívne prechádza AST a generuje trojadresný kód (inštrukcia s cieľovým a dvoma zdrojovými operandmi, operand ako zjednotenie typov) uložený v dynamickom poli, pričom výrazy prevádza na dočasné premenné, riadiace konštrukcie na podmienené skoky s jedinečnými návestiami, spustí optimalizátor a výsledný zoznam inštrukcií IFJcode26 vypíše na štandardný výstup. 
+    
+    \subsection{Optimalizátor (\texttt{optimizer.c}, \texttt{optimizer.h})}
+    Pre každú funkciu presunie všetky definície lokálnych premenných (\texttt{DEFVAR}) na jej začiatok a odstráni duplicitné definície, vďaka čomu sa definícia nevykoná opakovane pri skokoch späť v cykloch.
+    
+    \newpage
+    \section{Diagram automatu}
+    \includegraphics[width=1\linewidth]{automat.drawio.png} \\
+    \subsection*{Poznámky k automatu scannera}
+
+    \paragraph{Legenda.}
     \begin{itemize}
-        \item Lorem Ipsum 
-        \item Lorem Ipsum
+        \item \textbf{Dvojitý kruh} označuje stav, z ktorého môže scanner vrátiť
+              platný (nie \tok{TOK_ERR}) token. Scanner používa lookahead o jeden
+              znak, preto sa token môže vrátiť aj z hrany, ktorá nevedie do
+              ďalšieho stavu.
+        \item \textbf{Návrat po tokene.} Po vrátení tokenu (vrátane \tok{TOK_ERR})
+              sa automat vracia do stavu \texttt{START} pre ďalšie volanie
+              \texttt{getNext}. Výnimka: ak token vznikol na \nl{} (NEWLINE zo
+              \texttt{START}, z \texttt{commentLoop}, z uzavretia blokového
+              komentára obsahujúceho \nl{}, alebo chyba neukončeného reťazca),
+              automat prechádza do \texttt{waitIndent}.
+        \item \textbf{Chýbajúci prechod} znamená chybu: scanner vráti
+              \tok{TOK_ERR} a pokračuje podľa pravidla o návrate po tokene.
+    \end{itemize}
+    \newpage
+    
+    \paragraph{Tokeny vracané z jednotlivých stavov.}
+    \begin{longtable}{@{}p{0.27\textwidth} p{0.38\textwidth} p{0.27\textwidth}@{}}
+        \toprule
+        \textbf{Stav} & \textbf{Vráti token pri} & \textbf{Token} \\
+        \midrule
+        \endhead
+        \texttt{START} & jednoznakový symbol, EOF & príslušný symbol, \tok{TOK_EOF} \\
+        \texttt{waitIndent} & zmena odsadenia, EOF & \tok{TOK_INDENT}, \tok{TOK_DEDENT}, \tok{TOK_EOF} \\
+        \texttt{waitEx/Eq/GT/Less} & \texttt{=} (pri \texttt{waitLess} aj \texttt{-}) & \tok{TOK_NEQ}, \tok{TOK_EQ}, \tok{TOK_GE}, \tok{TOK_LE}, \tok{TOK_FOR_ASSIGN} \\
+        \texttt{stringWait} & \dq{} bez ďalšej \dq & \tok{TOK_STRING} (\dq\dq) \\
+        \texttt{stringLoop} & \dq & \tok{TOK_STRING} \\
+        \texttt{stringLoopMultiline} & \dq\dq\dq & \tok{TOK_STRING} \\
+        \texttt{commentWait} & \texttt{else} & \tok{TOK_DIV} \\
+        \texttt{commentLoop} & \nl & \tok{TOK_NEWLINE} \\
+        \texttt{commentBlockWaitAsterisk} & \texttt{/} pri hĺbke 0 a \nl{} v komentári & \tok{TOK_NEWLINE} \\
+        \texttt{idLoop} & \texttt{else}, \texttt{.*} & \tok{TOK_ID}, \tok{TOK_KW_IFJ26} \\
+        \texttt{zeroWait}, \texttt{numberLoop}, \texttt{expLoop} & \texttt{else} & \tok{TOK_INT} / \tok{TOK_DOUBLE} \\
+        \bottomrule
+    \end{longtable}
+
+    \vspace{5mm}
+    \paragraph{Prechody, pri ktorých sa znak nespotrebuje.}
+    \begin{longtable}{@{}p{0.27\textwidth} p{0.38\textwidth} p{0.27\textwidth}@{}}
+        % \caption{Prechody s \texttt{advance = false}}\label{tab:advance} \\
+        \toprule
+        \textbf{Stav} & \textbf{Podmienka} & \textbf{Výsledok} \\
+        \midrule
+        \endfirsthead
+        \toprule
+        \textbf{Stav} & \textbf{Podmienka} & \textbf{Výsledok} \\
+        \midrule
+        \endhead
+        \texttt{START}, \texttt{waitIndent} & \nul{} a ešte zostávajú úrovne odsadenia & \tok{TOK_DEDENT} \\
+        \texttt{waitIndent} & \texttt{else} (neprázdny znak) & \tok{TOK_INDENT}, \tok{TOK_DEDENT} alebo nič; chyba pri nesúlade úrovne\\
+        \texttt{commentWait} & \texttt{else} & \tok{TOK_DIV} \\
+        \texttt{commentLoop} & \nul & bez tokenu, \texttt{START} spracuje EOF \\
+        \texttt{idLoop} & \texttt{else} & \tok{TOK_ID}, kľúčové slovo alebo \tok{TOK_ERR} \\
+        \texttt{zeroWait} & \texttt{else} & \tok{TOK_INT} \\
+        \texttt{zeroWait} & číslica alebo \texttt{\_} & \tok{TOK_ERR} \\
+        \texttt{numberLoop} & \texttt{else} & \tok{TOK_INT} alebo \tok{TOK_DOUBLE} \\
+        \texttt{numberLoop} & druhá \texttt{.}, alebo \texttt{e/E} hneď po \texttt{.}, alebo nečíslica po \texttt{.} & \tok{TOK_ERR} \\
+        \texttt{numberLoopAfterUnderscore} & nečíslica & \tok{TOK_ERR} \\
+        \texttt{expStart}, \texttt{expSign} & \texttt{else} & \tok{TOK_ERR} \\
+        \texttt{expLoop} & \texttt{else} & \tok{TOK_DOUBLE} \\
+        \texttt{expLoopAfterUnderscore} & nečíslica & \tok{TOK_ERR} \\
+        \texttt{stringEscSeq} & neplatná escape sekvencia & \tok{TOK_ERR} \\
+        \texttt{stringLoopMultiline} & \nul & \tok{TOK_ERR} \\
+        \bottomrule
+    \end{longtable}
+    
+    
+    \newpage
+    \section{LL1}
+    \subsection{Gramatika}
+    \begin{verbatim}
+    # eps -> Epsilon
+    1.  <program> -> TOK_KW_IMPORT TOK_KW_IFJ26 <globalElementList> TOK_EOF
+    2.  <globalElementList> -> <function> <globalElementList>
+    3.  <globalElementList> -> <main> <globalElementList>
+    4.  <globalElementList> -> eps
+    5.  <function> -> TOK_KW_DEF TOK_ID TOK_L_PARENTHESES <paramList> TOK_R_PARENTHESES         
+                      <functionReturnType> TOK_ASSIGN <functionBody>
+    6.  <functionReturnType> -> TOK_COLON <type>
+    7.  <type> -> TOK_KW_UNIT
+    8.  <type> -> TOK_KW_INT
+    9.  <type> -> TOK_KW_STRING
+    10. <type> -> TOK_KW_DOUBLE
+    11. <type> -> TOK_KW_BOOL
+    12. <paramList> -> TOK_ID <valueType> <paramNext>
+    13. <paramList> -> eps
+    14. <valueType> -> TOK_COLON <type>
+    15. <paramNext> -> TOK_COMMA TOK_ID <valueType> <paramNext>
+    16. <paramNext> -> eps
+    17. <functionBody> -> TOK_INDENT <statementList> TOK_DEDENT
+    18. <functionBody> -> <statement>
+    19. <statementList> -> <statement> <statementList>
+    20. <statementList> -> eps
+    21. <returnStatement> -> TOK_KW_RETURN <returnValue>
+    22. <returnValue> -> <expression>
+    23. <returnValue> -> eps
+    24. <main> -> TOK_KW_MAIN TOK_KW_DEF TOK_ID TOK_L_PARENTHESES TOK_R_PARENTHESES TOK_COLON TOK_KW_UNIT 
+                  TOK_ASSIGN <functionBody>
+    25. <statement> -> <variable>
+    26. <statement> -> <id>
+    27. <statement> -> <if>
+    28. <statement> -> <while>
+    29. <statement> -> <expression>
+    30. <statement> -> <returnStatement>
+    31. <statement> -> <for>
+    32. <variable> -> TOK_KW_VAR TOK_ID <varTail>
+    33. <variable> -> TOK_KW_VAL TOK_ID <varTail>
+    34. <varTail> -> <optValueType> TOK_ASSIGN <varValue>
+    35. <optValueType> -> TOK_COLON <type>
+    36. <optValueType> -> eps
+    37. <varValue> -> <expression>
+    38. <varValue> -> <ifControlExt>
+    39. <ifControlExt> -> TOK_KW_IF <expression> TOK_KW_THEN <expBlock> TOK_KW_ELSE <expBlock>
+    40. <expBlock> -> TOK_INDENT <statementList> TOK_DEDENT
+    41. <expBlock> -> <expression>
+    42. <id> -> TOK_ID <idTail>
+    43. <idTail> -> TOK_L_PARENTHESES <arguments> TOK_R_PARENTHESES
+    44. <idTail> -> TOK_ASSIGN <expression>
+    45. <idTail> -> eps
+    46. <arguments> -> <expression> <nextArgument>
+    47. <arguments> -> eps
+    48. <nextArgument> -> TOK_COMMA <expression> <nextArgument>
+    49. <nextArgument> -> eps
+    50. <if> -> TOK_KW_IF <expression> TOK_KW_THEN <expBlock> <else>
+    51. <else> -> TOK_KW_ELSE <elseBody>
+    52. <else> -> eps
+    53. <elseBody> -> TOK_KW_IF <expression> TOK_KW_THEN <expBlock> <else>
+    54. <elseBody> -> <expBlock>
+    55. <while> -> TOK_KW_WHILE <expression> TOK_KW_DO <whileBody>
+    56. <whileBody> -> TOK_INDENT <statementList> TOK_DEDENT
+    57. <whileBody> -> <statement>
+    58. <for> -> TOK_KW_FOR <forControl> TOK_KW_DO <forBody>
+    59. <forControl> -> TOK_INDENT <generator> <guards> TOK_DEDENT
+    60. <forControl> -> <generator> <guards>
+    61. <generator> -> TOK_ID TOK_FOR_ASSIGN <expression> <rangeOp>
+    62. <rangeOp> -> TOK_KW_TO <expression> <optBy>
+    63. <rangeOp> -> TOK_KW_UNTIL <expression>
+    64. <optBy> -> TOK_KW_BY <expression>
+    65. <optBy> -> eps
+    66. <guards> -> TOK_KW_IF <expression> <guards>
+    67. <guards> -> eps
+    68. <forBody> -> TOK_INDENT <statementList> TOK_DEDENT
+    69. <forBody> -> <statement>
+    
+    70. <expression> -> (prepnutie na precedenčnú analýzu)
+    \end{verbatim}
+
+    \subsection*{Poznámky ku LL1 gramatike}
+    \begin{itemize}
+        \item \texttt{eps} v gramatike označuje epsilon.
+        \item \nt{expression} je bod, kde sa prepína na precedenčnú analýzu.
+              V tabuľke stĺpec \texttt{EXPR} reprezentuje všetky tokeny,
+              ktorými môže začínať výraz.
+    \end{itemize}
+        \texttt{*} \textbf{v tabuľke:} \\
+        \vspace{-4mm}
+    \begin{itemize}
+        \item \nt{statement} pri \tok{TOK_ID}:
+        \begin{itemize}
+            \item Na začiatku môže byť \tok{TOK_ASSIGN} alebo \tok{TOK_L_PARENTHESES}.
+                  Parser používa lookahead token, aby zistil, či ide o volanie
+                  funkcie (pravidlo 26), alebo o priradenie (pravidlo 29).
+        \end{itemize}
+        \item \nt{statement}, \nt{varValue}, \nt{elseBody} pri \tok{TOK_KW_IF}:
+        \begin{itemize}
+            \item Prednosť má syntaktické pravidlo rekurzívneho zostupu
+                  (27, 38, 53). Precedenčná analýza volá parsovanie \texttt{if}
+                  iba vtedy, keď nájde \texttt{if} vo vnútri výrazu.
+        \end{itemize}
+        \item \nt{returnValue} pri \texttt{EXPR}:
+        \begin{itemize}
+            \item Ak po \tok{TOK_KW_RETURN} nasleduje koniec riadku, bodkočiarka
+                  alebo dedent, použije sa pravidlo 23 a nevráti sa žiadna hodnota.
+                  Inak sa použije pravidlo 22 a návratový výraz sa odovzdá
+                  precedenčnej analýze.
+        \end{itemize}
     \end{itemize}
 
-    \newpage
-    \section{Licences}
+    \subsection{Tabuľka}
+    \includegraphics[width=1\linewidth]{tab1.png} \newpage
+    \includegraphics[width=1\linewidth]{tab2.png} \newpage
+    \includegraphics[width=1\linewidth]{tab3.png} \newpage
+    
 
-    \begin{verbatim}
-        Upstream-Name: />.
-    \end{verbatim}
+    \section{Precedenčná tabuľka}
+    \includegraphics[width=0.43\linewidth]{precedencia.png}
     
 \end{document}
