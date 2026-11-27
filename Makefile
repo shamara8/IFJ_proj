@@ -44,4 +44,7 @@ clean:
 zip:
 	zip -r xhamars00.zip rozdeleni rozsireni dokumentace.pdf src/*.c src/*.h Makefile
 
+valgrind:
+	valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes ./ifj26 < src/program.scala
+
 .PHONY: build all check build-check docs clean

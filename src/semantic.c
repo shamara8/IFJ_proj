@@ -32,22 +32,31 @@ void exitScope() {
     currentTable = parentTable;
 }
 
+void *safeMalloc(size_t size){
+    void *ptr = malloc(size);
+    if (ptr == NULL){
+        fprintf(stderr, "Error: Memory allocation failed\n");
+        exit(99);
+    }
+    return ptr;
+}
+
 /** ***********************************************************************
  * Functions only used to save the built-in functions and it's parameters
  *********************************************************************** */
 
 void printFuncInsert() {
-    SymbolData *printFunc = malloc(sizeof(SymbolData));
+    SymbolData *printFunc = safeMalloc(sizeof(SymbolData));
     printFunc->symbolType = symbolFunc;
     printFunc->dataType = typeUnit;
     printFunc->funcData.paramCount = 1;
-    printFunc->funcData.paramType = malloc(1 * sizeof(dataType));
+    printFunc->funcData.paramType = safeMalloc(1 * sizeof(dataType));
     printFunc->funcData.paramType[0] = typeAny;
     tableInsert(globalTable, "print", printFunc);
 }
 
 void readLineFuncInsert() {
-    SymbolData *readLine = malloc(sizeof(SymbolData));
+    SymbolData *readLine = safeMalloc(sizeof(SymbolData));
     readLine->symbolType = symbolFunc;
     readLine->dataType = typeString;
     readLine->funcData.paramCount = 0;
@@ -56,7 +65,7 @@ void readLineFuncInsert() {
 }
 
 void readIntFuncInsert() {
-    SymbolData *readInt = malloc(sizeof(SymbolData));
+    SymbolData *readInt = safeMalloc(sizeof(SymbolData));
     readInt->symbolType = symbolFunc;
     readInt->dataType = typeInt;
     readInt->funcData.paramCount = 0;
@@ -65,7 +74,7 @@ void readIntFuncInsert() {
 }
 
 void readDoubleFuncInsert() {
-    SymbolData *readDouble = malloc(sizeof(SymbolData));
+    SymbolData *readDouble = safeMalloc(sizeof(SymbolData));
     readDouble->symbolType = symbolFunc;
     readDouble->dataType = typeDouble;
     readDouble->funcData.paramCount = 0;
@@ -74,41 +83,41 @@ void readDoubleFuncInsert() {
 }
 
 void toStrFuncInsert() {
-    SymbolData *toStr = malloc(sizeof(SymbolData));
+    SymbolData *toStr = safeMalloc(sizeof(SymbolData));
     toStr->symbolType = symbolFunc;
     toStr->dataType = typeString;
     toStr->funcData.paramCount = 1;
-    toStr->funcData.paramType = malloc(1 * sizeof(dataType));
+    toStr->funcData.paramType = safeMalloc(1 * sizeof(dataType));
     toStr->funcData.paramType[0] = typeAny;
     tableInsert(globalTable, "toStr", toStr);
 }
 
 void toIntFuncInsert() {
-    SymbolData *toInt = malloc(sizeof(SymbolData));
+    SymbolData *toInt = safeMalloc(sizeof(SymbolData));
     toInt->symbolType = symbolFunc;
     toInt->dataType = typeInt;
     toInt->funcData.paramCount = 1;
-    toInt->funcData.paramType = malloc(1 * sizeof(dataType));
+    toInt->funcData.paramType = safeMalloc(1 * sizeof(dataType));
     toInt->funcData.paramType[0] = typeDouble;
     tableInsert(globalTable, "toInt", toInt);
 }
 
 void strLengthFuncInsert() {
-    SymbolData *strLength = malloc(sizeof(SymbolData));
+    SymbolData *strLength = safeMalloc(sizeof(SymbolData));
     strLength->symbolType = symbolFunc;
     strLength->dataType = typeInt;
     strLength->funcData.paramCount = 1;
-    strLength->funcData.paramType = malloc(1 * sizeof(dataType));
+    strLength->funcData.paramType = safeMalloc(1 * sizeof(dataType));
     strLength->funcData.paramType[0] = typeString;
     tableInsert(globalTable, "strLength", strLength);
 }
 
 void subStrFuncInsert() {
-    SymbolData *subStr = malloc(sizeof(SymbolData));
+    SymbolData *subStr = safeMalloc(sizeof(SymbolData));
     subStr->symbolType = symbolFunc;
     subStr->dataType = typeString;
     subStr->funcData.paramCount = 3;
-    subStr->funcData.paramType = malloc(3 * sizeof(dataType));
+    subStr->funcData.paramType = safeMalloc(3 * sizeof(dataType));
     subStr->funcData.paramType[0] = typeString;
     subStr->funcData.paramType[1] = typeInt;
     subStr->funcData.paramType[2] = typeInt;
@@ -116,28 +125,28 @@ void subStrFuncInsert() {
 }
 
 void ordFuncInsert() {
-    SymbolData *ord = malloc(sizeof(SymbolData));
+    SymbolData *ord = safeMalloc(sizeof(SymbolData));
     ord->symbolType = symbolFunc;
     ord->dataType = typeInt;
     ord->funcData.paramCount = 2;
-    ord->funcData.paramType = malloc(2 * sizeof(dataType));
+    ord->funcData.paramType = safeMalloc(2 * sizeof(dataType));
     ord->funcData.paramType[0] = typeString;
     ord->funcData.paramType[1] = typeInt;
     tableInsert(globalTable, "ord", ord);
 }
 
 void chrFuncInsert() {
-    SymbolData *chr = malloc(sizeof(SymbolData));
+    SymbolData *chr = safeMalloc(sizeof(SymbolData));
     chr->symbolType = symbolFunc;
     chr->dataType = typeString;
     chr->funcData.paramCount = 1;
-    chr->funcData.paramType = malloc(1 * sizeof(dataType));
+    chr->funcData.paramType = safeMalloc(1 * sizeof(dataType));
     chr->funcData.paramType[0] = typeInt;
     tableInsert(globalTable, "chr", chr);
 }
 
 void readBooleanFuncInsert() {
-    SymbolData *readBool = malloc(sizeof(SymbolData));
+    SymbolData *readBool = safeMalloc(sizeof(SymbolData));
     readBool->symbolType = symbolFunc;
     readBool->dataType = typeBool;
     readBool->funcData.paramCount = 0;
@@ -192,11 +201,11 @@ void firstCheck(ASTNode *root, Parser *p) {
             p->hasMainFunc = true;
         }
         // saving the function to the global table
-        SymbolData *symbolFunction = malloc(sizeof(SymbolData));
+        SymbolData *symbolFunction = safeMalloc(sizeof(SymbolData));
         symbolFunction->symbolType = symbolFunc;
         symbolFunction->dataType = func->data.func.retType;
         symbolFunction->funcData.paramCount = func->data.func.params.count;
-        symbolFunction->funcData.paramType = malloc(func->data.func.params.count * sizeof(dataType));
+        symbolFunction->funcData.paramType = safeMalloc(func->data.func.params.count * sizeof(dataType));
         // saving all it's parameters
         for (int param = 0; param < func->data.func.params.count; param++) {
             symbolFunction->funcData.paramType[param] = func->data.func.params.items[param]->exprType;
@@ -237,7 +246,7 @@ void checkFunction(ASTNode *function) {
             exit(4);
         }
         // saving the parameter to the current table
-        SymbolData *paramData = malloc(sizeof(SymbolData));
+        SymbolData *paramData = safeMalloc(sizeof(SymbolData));
         paramData->symbolType = symbolVar;
         paramData->dataType = parameter->exprType;
         paramData->varData.isMutable = false;
@@ -315,7 +324,7 @@ dataType checkStmt(ASTNode *statement) {
             }
         }
         // saving the variable to the current table
-        SymbolData *variableData = malloc(sizeof(SymbolData));
+        SymbolData *variableData = safeMalloc(sizeof(SymbolData));
         variableData->symbolType = symbolVar;
         if (statement->data.var.hasDeclType) {
             variableData->dataType = statement->data.var.declType;
@@ -423,7 +432,7 @@ dataType checkStmt(ASTNode *statement) {
         }
         enterScope();
         // saving the condition variable
-        SymbolData *conditionData = malloc(sizeof(SymbolData));
+        SymbolData *conditionData = safeMalloc(sizeof(SymbolData));
         conditionData->dataType = typeInt;
         conditionData->symbolType = symbolVar;
         conditionData->varData.isMutable = false;

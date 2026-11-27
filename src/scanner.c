@@ -17,7 +17,8 @@ Scanner *scannerCtor(char *in) {
     }
     Scanner *scanner = malloc(sizeof(Scanner));
     if (scanner == NULL) {
-        return NULL;
+        fprintf(stderr, "Error: Memory allocation failed\n");
+        exit(99);
     }
 
     scanner->state = waitIndent; // Start in waitIndent state to handle indentation at the beginning of the input
@@ -33,8 +34,8 @@ Scanner *scannerCtor(char *in) {
     scanner->tempToken.val = malloc(scanner->tempToken.maxCount * sizeof(char));
     if (scanner->tempToken.val == NULL) {
         free(scanner);
-        scanner = NULL;
-        return NULL;
+        fprintf(stderr, "Error: Memory allocation failed\n");
+        exit(99);
     }
     scanner->tempToken.val[0] = '\0';
     scanner->tempToken.count = 0;
@@ -58,7 +59,7 @@ void scannerDtor(Scanner *scanner) {
             scanner->tempToken.val = NULL;
         }
         free(scanner);
-        scanner = NULL;
+        // scanner = NULL;
     }
     return;
 }

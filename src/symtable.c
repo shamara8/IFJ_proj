@@ -13,12 +13,13 @@ Symtable *tableInit(int capacity) {
     Symtable *table = malloc(sizeof(Symtable));
     if (table == NULL) {
         fprintf(stderr, "Error: Memory allocation failed\n");
-        return NULL;
+        exit(99);
     }
     TableItem *item = malloc(capacity * sizeof(TableItem));
     if (item == NULL) {
+        free(table);
         fprintf(stderr, "Error: Memory allocation failed\n");
-        return NULL;
+        exit(99);
     }
     /** Setting every item in the array of items to base values */
     for (int i = 0; i < capacity; ++i) {
