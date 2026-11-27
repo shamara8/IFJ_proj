@@ -569,61 +569,59 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
         } else if (strcmp(node->data.call.name, "strLength") == 0) {
             Operand arg = genExpression(codegen, node->data.call.args.items[0]);
             fillInstruction(codegen, INST_STRLEN, tmp, arg, opNone());
-        }
-        else if (strcmp(node->data.call.name, "subStr") == 0) {
+        } else if (strcmp(node->data.call.name, "subStr") == 0) {
             Operand strOp = genExpression(codegen, node->data.call.args.items[0]);
-            Operand op1   = genExpression(codegen, node->data.call.args.items[1]);
-            Operand op2   = genExpression(codegen, node->data.call.args.items[2]);
+            Operand op1 = genExpression(codegen, node->data.call.args.items[1]);
+            Operand op2 = genExpression(codegen, node->data.call.args.items[2]);
 
             Operand idx = tempVar(codegen);
             Operand len = tempVar(codegen);
-            Operand ch  = tempVar(codegen);
+            Operand ch = tempVar(codegen);
             Operand cmp = tempVar(codegen);
             fillInstruction(codegen, INST_DEFVAR, idx, opNone(), opNone());
             fillInstruction(codegen, INST_DEFVAR, len, opNone(), opNone());
-            fillInstruction(codegen, INST_DEFVAR, ch , opNone(), opNone());
+            fillInstruction(codegen, INST_DEFVAR, ch, opNone(), opNone());
             fillInstruction(codegen, INST_DEFVAR, cmp, opNone(), opNone());
 
             int subId = codegen->labelCount++;
             char errLabel[DEFAULT_SIZE], loopLabel[DEFAULT_SIZE], endLabel[DEFAULT_SIZE];
-            sprintf(errLabel,  "$subErr%d",  subId);
+            sprintf(errLabel, "$subErr%d", subId);
             sprintf(loopLabel, "$subLoop%d", subId);
-            sprintf(endLabel,  "$subEnd%d",  subId);
-            
+            sprintf(endLabel, "$subEnd%d", subId);
+
             // if op1 < 0 then err
-            fillInstruction(codegen, INST_LT,       cmp,               op1, opInt(0)    );
+            fillInstruction(codegen, INST_LT, cmp, op1, opInt(0));
             fillInstruction(codegen, INST_JUMPIFEQ, opLabel(errLabel), cmp, opBool(true));
             // if op2 < 0 then err
-            fillInstruction(codegen, INST_LT,       cmp,               op2, opInt(0));
+            fillInstruction(codegen, INST_LT, cmp, op2, opInt(0));
             fillInstruction(codegen, INST_JUMPIFEQ, opLabel(errLabel), cmp, opBool(true));
             // if op1 > op2 then err
-            fillInstruction(codegen, INST_GT,       cmp,               op1, op2);
+            fillInstruction(codegen, INST_GT, cmp, op1, op2);
             fillInstruction(codegen, INST_JUMPIFEQ, opLabel(errLabel), cmp, opBool(true));
 
             fillInstruction(codegen, INST_STRLEN, len, strOp, opNone());
             // if i >=len then err
-            fillInstruction(codegen, INST_LT,       cmp,               op1, len);
+            fillInstruction(codegen, INST_LT, cmp, op1, len);
             fillInstruction(codegen, INST_JUMPIFEQ, opLabel(errLabel), cmp, opBool(false));
             // if j > len then err
-            fillInstruction(codegen, INST_GT,       cmp,               op2, len);
+            fillInstruction(codegen, INST_GT, cmp, op2, len);
             fillInstruction(codegen, INST_JUMPIFEQ, opLabel(errLabel), cmp, opBool(true));
             // Character copying cycle
-            fillInstruction(codegen, INST_MOVE,     tmp,                opString(""), opNone());
-            fillInstruction(codegen, INST_MOVE,     idx,                op1,          opNone());
-            fillInstruction(codegen, INST_LABEL,    opLabel(loopLabel), opNone(),     opNone());
-            fillInstruction(codegen, INST_LT,       cmp,                idx,          op2);
-            fillInstruction(codegen, INST_JUMPIFEQ, opLabel(endLabel),  cmp,          opBool(false));
-            fillInstruction(codegen, INST_GETCHAR,  ch,                 strOp,        idx);
-            fillInstruction(codegen, INST_CONCAT,   tmp,                tmp,          ch);
-            fillInstruction(codegen, INST_ADD,      idx,                idx,          opInt(1));
-            fillInstruction(codegen, INST_JUMP,     opLabel(loopLabel), opNone(),     opNone());
+            fillInstruction(codegen, INST_MOVE, tmp, opString(""), opNone());
+            fillInstruction(codegen, INST_MOVE, idx, op1, opNone());
+            fillInstruction(codegen, INST_LABEL, opLabel(loopLabel), opNone(), opNone());
+            fillInstruction(codegen, INST_LT, cmp, idx, op2);
+            fillInstruction(codegen, INST_JUMPIFEQ, opLabel(endLabel), cmp, opBool(false));
+            fillInstruction(codegen, INST_GETCHAR, ch, strOp, idx);
+            fillInstruction(codegen, INST_CONCAT, tmp, tmp, ch);
+            fillInstruction(codegen, INST_ADD, idx, idx, opInt(1));
+            fillInstruction(codegen, INST_JUMP, opLabel(loopLabel), opNone(), opNone());
             // Error case
             fillInstruction(codegen, INST_LABEL, opLabel(errLabel), opNone(), opNone());
-            fillInstruction(codegen, INST_EXIT,  opInt(40),         opNone(), opNone());
+            fillInstruction(codegen, INST_EXIT, opInt(40), opNone(), opNone());
             // End of cycle
             fillInstruction(codegen, INST_LABEL, opLabel(endLabel), opNone(), opNone());
-        }
-        else if (strcmp(node->data.call.name, "ord") == 0) {
+        } else if (strcmp(node->data.call.name, "ord") == 0) {
             Operand arg0 = genExpression(codegen, node->data.call.args.items[0]);
             Operand arg1 = genExpression(codegen, node->data.call.args.items[1]);
             fillInstruction(codegen, INST_STRI2INT, tmp, arg0, arg1);
@@ -731,7 +729,7 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
                     fillInstruction(codegen, INST_FLOAT2STR, tmp, left, opNone());
                 } else if (node->data.bin.left->exprType == typeString) {
                     fillInstruction(codegen, INST_MOVE, tmp, left, opNone());
-                } else if (node->data.bin.left->exprType == typeBool){
+                } else if (node->data.bin.left->exprType == typeBool) {
                     int bId = codegen->labelCount++; // unique number for the labels
                     char fLbl[DEFAULT_SIZE], eLbl[DEFAULT_SIZE];
                     sprintf(fLbl, "bStrF%d", bId); // false label
@@ -775,7 +773,7 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
             return tmp;
         }
 
-        if(node->data.bin.op == TOK_AND || node->data.bin.op == TOK_OR){
+        if (node->data.bin.op == TOK_AND || node->data.bin.op == TOK_OR) {
             int logicId = codegen->labelCount++;
             char endLabel[DEFAULT_SIZE];
             sprintf(endLabel, "$logicEnd%d", logicId);
@@ -789,12 +787,12 @@ Operand genExpression(Codegen *codegen, ASTNode *node) {
             fillInstruction(codegen, INST_MOVE, tmp, opBool(!isAnd), opNone());
             // If the left side is false for AND or true for OR, jump to the end of the expression
             fillInstruction(codegen, INST_JUMPIFEQ, opLabel(endLabel), left, opBool(!isAnd));
-            
+
             Operand right = genExpression(codegen, node->data.bin.right);
 
             fillInstruction(codegen, INST_MOVE, tmp, right, opNone());
             fillInstruction(codegen, INST_LABEL, opLabel(endLabel), opNone(), opNone());
-            
+
             return tmp;
         }
 

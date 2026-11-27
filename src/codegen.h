@@ -21,7 +21,7 @@ typedef enum {
     OP_NIL,    /**< Nil operand */
     OP_LABEL,  /**< Label operand (JUMP, CALL...) */
     OP_TYPE,   /**< Int, Float... (used in read) */
-    OP_NONE, /**< No operand */
+    OP_NONE,   /**< No operand */
 } OperandType;
 
 /**
@@ -351,7 +351,7 @@ void fillInstruction(Codegen *codegen, InstructionType type, Operand dst, Operan
 
 /**
  * @brief Prints the given string operand to stdout, escaping special characters as needed
- * 
+ *
  * @param str The string operand to print
  */
 void printStringOperand(char *str);
@@ -365,7 +365,7 @@ void printOperand(Operand op);
 
 /**
  * @brief Returns the name of the instruction corresponding to the given instruction type
- * 
+ *
  * @param type The instruction type
  * @return The name of the instruction as a string
  */
@@ -380,7 +380,7 @@ void printInstructions(Codegen *codegen);
 
 /**
  * @brief Generates a temporary variable name and returns it as an operand
- * 
+ *
  * @param codegen Pointer to the codegen structure
  * @return Operand representing the temporary variable
  */

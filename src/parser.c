@@ -9,8 +9,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "parser.h"
 #include "ast.h"
+#include "parser.h"
 #include "scanner.h"
 #include "stack.h"
 
@@ -63,8 +63,8 @@ void prologCheck(Parser *p) {
     p->hasProlog = true;
 }
 
-void checkTokErr(Token t){
-    if (t.type == TOK_ERR){
+void checkTokErr(Token t) {
+    if (t.type == TOK_ERR) {
         fprintf(stderr, "Lexical err on line %d, col %d\n", t.pos.line, t.pos.col);
         exit(1);
     }
@@ -104,9 +104,9 @@ void parserFree(Parser *p) {
     if (p->nextToken.type != tokIgnore.type) {
         tokenDtor(&(p->nextToken));
     }
-    if (p->activeStack != NULL){
-        for (int i = 0; i <= p->activeStack->top; i++){
-            if (p->activeStack->items[i].node != NULL){
+    if (p->activeStack != NULL) {
+        for (int i = 0; i <= p->activeStack->top; i++) {
+            if (p->activeStack->items[i].node != NULL) {
                 NodeFree(p->activeStack->items[i].node);
             }
         }

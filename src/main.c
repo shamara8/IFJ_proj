@@ -16,12 +16,12 @@
  * @brief Compiler struct
  */
 typedef struct {
-    char *inputBuffer;          /**< Input buffer */
-    Scanner *scanner;           /**< Scanner */
-    Parser parser;              /**< Parser */
-    bool parserInicialized;     /**< Parser initialized */
-    ASTNode *root;              /**< Root of AST */
-    Codegen *codegen;           /**< Code generator */
+    char *inputBuffer;      /**< Input buffer */
+    Scanner *scanner;       /**< Scanner */
+    Parser parser;          /**< Parser */
+    bool parserInicialized; /**< Parser initialized */
+    ASTNode *root;          /**< Root of AST */
+    Codegen *codegen;       /**< Code generator */
 } Compiler;
 
 /**
@@ -52,7 +52,7 @@ static void cleanup(void) {
     if (compiler->root != NULL) {
         NodeFree(compiler->root);
         compiler->root = NULL;
-    } else if (compiler->parser.root != NULL){
+    } else if (compiler->parser.root != NULL) {
         NodeFree(compiler->parser.root);
         compiler->parser.root = NULL;
     }

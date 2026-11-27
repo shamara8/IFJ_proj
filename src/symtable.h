@@ -59,7 +59,7 @@ typedef struct {
 /**
  * @brief Data structure for storing the symbol table
  */
-typedef struct Symtable{
+typedef struct Symtable {
     TableItem *items;        /**< Pointer to the table items*/
     int capacity;            /**< Maximum number of items in the table*/
     int size;                /**< Current number of items in the table*/

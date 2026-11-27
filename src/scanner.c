@@ -182,7 +182,7 @@ void addCurToTempToken(Scanner *scanner) {
     return;
 }
 
-Token processNumToken(Scanner *scanner, nlRule rule){
+Token processNumToken(Scanner *scanner, nlRule rule) {
     // If not a digit or underscore
     if (scanner->doubleLength == 0) {
         // If there is no number after the decimal point, return an error
@@ -950,7 +950,7 @@ Token getNext(Scanner *scanner, nlRule rule) {
             switch (scanner->cur) {
             case '.':
                 // If the decimal point is followed by a non-digit, return the number and process the '.' as a separate token
-                if(!isdigit((unsigned char)(scanner->next))){
+                if (!isdigit((unsigned char)(scanner->next))) {
                     // If the next character is not a letter or underscore (therefore not a valid id), return TOK_ERR
                     if (!isalpha((unsigned char)(scanner->next)) && scanner->next != '_') {
                         token = processToken(scanner, TOK_ERR, rule);

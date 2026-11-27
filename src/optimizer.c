@@ -62,10 +62,11 @@ static void hoistDefvar(InstructionList *list) {
 
             // going through the function again to get the rest of the instructions
             for (int j = funcStart; j < funcEnd; j++) {
-                if (isLocalDefvar(list->instructions[j])) continue;
+                if (isLocalDefvar(list->instructions[j]))
+                    continue;
                 if (list->instructions[j].type == INST_DEFVAR &&
-                    list->instructions[j].dst.value.name == NULL){
-                        continue;
+                    list->instructions[j].dst.value.name == NULL) {
+                    continue;
                 }
                 newInsts[newCount++] = list->instructions[j];
             }

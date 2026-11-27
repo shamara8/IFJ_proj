@@ -19,8 +19,8 @@ typedef struct {
     Token nextToken;    /**< next token */
     bool hasProlog;     /**< true if the program already has a prolog, false otherwise */
     bool hasMainFunc;   /**< true if the program already has a main func, false otherwise */
-    ASTNode* root;
-    Stack* activeStack;
+    ASTNode *root;
+    Stack *activeStack;
 } Parser;
 
 /**
@@ -33,9 +33,7 @@ extern bool fileIndented;
  */
 extern Token tokIgnore;
 
-
 // Parser main functionality
-
 
 /**
  * @brief Inicialize parser and get current and next token
@@ -101,9 +99,7 @@ void isNewline(Parser *p);
  */
 void parseGlobalElementList(Parser *p, ASTNode *programNode);
 
-
 // Function parsing
-
 
 /**
  * @brief Parse function for the main function of the parsed program
@@ -155,9 +151,7 @@ void parseParamList(Parser *p, ASTNode *funcNode);
  */
 void parseParamNext(Parser *p, ASTNode *funcNode);
 
-
 // Statements
-
 
 /**
  * @brief Parsing function for multiple statements
@@ -194,9 +188,7 @@ ASTNode *parseWhile(Parser *p);
  */
 ASTNode *parseWhileBody(Parser *p);
 
-
 // For loops
-
 
 /**
  * @brief Parsing for for loops
@@ -258,9 +250,7 @@ void parseGuards(Parser *p, ASTNode *n);
  */
 ASTNode *parseForBody(Parser *p);
 
-
 // Returns
-
 
 /**
  * @brief Parsing for the return statement
@@ -280,9 +270,7 @@ ASTNode *parseReturnStatement(Parser *p);
  */
 ASTNode *parseReturnValue(Parser *p);
 
-
 // If parsing
-
 
 /**
  * @brief Parsing function for if statements
@@ -316,9 +304,7 @@ ASTNode *parseElseBody(Parser *p);
  */
 ASTNode *parseExpBlock(Parser *p);
 
-
 // Variable parsing
-
 
 /**
  * @brief Parsing for the variables
@@ -376,9 +362,7 @@ ASTNode *parseVarValue(Parser *p);
  */
 ASTNode *parseIfControlExt(Parser *p);
 
-
 // ID parsing
-
 
 /**
  * @brief Parsing for the identificators
@@ -417,9 +401,7 @@ void parseArguments(Parser *p, ASTNode *callNode);
  */
 void parseNextArgument(Parser *p, ASTNode *callNode);
 
-
 // Precedence analysis
-
 
 /**
  * @brief Enum used for an index in the precedence table
@@ -475,13 +457,11 @@ int getPrecedenceIndex(tokenType type);
  */
 ASTNode *parseExpression(Parser *p, nlRule rule);
 
-
 // Helper functions
-
 
 /**
  * @brief Checks if the current token is of type TOK_ERR and if so prints the error and exits the program
- * 
+ *
  * @param t Token to be checked
  */
 void checkTokErr(Token t);
