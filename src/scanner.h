@@ -1,6 +1,7 @@
 /**
  * @file scanner.h
  * @brief Scanner header file
+ * @author Stefan Hamara (xhamars00)
  */
 #ifndef SCANNER_H
 #define SCANNER_H

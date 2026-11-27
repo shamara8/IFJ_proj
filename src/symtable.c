@@ -1,6 +1,7 @@
 /**
  * @file symtable.c
  * @brief Implementation of Symtable functions
+ * @author Kristian Dlhos (xdlhosk00), Monika Kanova (xkanovm00)
  */
 #include "symtable.h"
 #include <stdbool.h>

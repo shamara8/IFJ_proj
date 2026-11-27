@@ -1,6 +1,7 @@
 /**
  * @file optimizer.c
  * @brief Optimization implementation
+ * @author Kristian Dlhos (xdlhosk00)
  */
 #include <stdio.h>
 #include <stdlib.h>

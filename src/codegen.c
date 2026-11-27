@@ -1,6 +1,7 @@
 /**
  * @file codegen.c
  * @brief Code generation implementation
+ * @author Frederik Remen (xremenf00), Stefan Hamara (xhamars00)
  */
 #include "codegen.h"
 #include "ast.h"

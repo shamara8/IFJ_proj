@@ -1,6 +1,7 @@
 /**
  * @file parser.c
  * @brief Parser implementation
+ * @author Kristian Dlhos (xdlhosk00), Monika Kanova (xkanovm00)
  */
 #include <ctype.h>
 #include <stdbool.h>

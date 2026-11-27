@@ -1,6 +1,7 @@
 /**
  * @file semantic.c
  * @brief Semantic analysis implementation
+ * @author Kristian Dlhos (xdlhosk00)
  */
 #include <stdio.h>
 #include <stdlib.h>

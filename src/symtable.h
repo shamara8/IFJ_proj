@@ -1,6 +1,7 @@
 /**
  * @file symtable.h
  * @brief Symtable header file
+ * @author Kristian Dlhos (xdlhosk00), Monika Kanova (xkanovm00)
  */
 #ifndef SYMTABLE_H
 #define SYMTABLE_H

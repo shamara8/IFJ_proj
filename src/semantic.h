@@ -1,5 +1,7 @@
 /**
- * @file Header file for the semantic check implementation
+ * @file semantic.h
+ * @brief Header file for the semantic check implementation
+ * @author Kristian Dlhos (xdlhosk00), Monika Kanova (xkanovm00)
  */
 #ifndef SEMANTIC_H /**< guard to not include files twice */
 #define SEMANTIC_H

@@ -1,6 +1,7 @@
 /**
  * @file stack.h
  * @brief Stack header file
+ * @author Kristian Dlhos (xdlhosk00)
  */
 #ifndef STACK_H
 #define STACK_H

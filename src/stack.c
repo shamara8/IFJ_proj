@@ -1,6 +1,7 @@
 /**
  * @file stack.c
  * @brief Stack implementation
+ * @author Kristian Dlhos (xdlhosk00)
  */
 #include "stack.h"
 #include <stdio.h>

@@ -1,6 +1,7 @@
 /**
  * @file ast.h
  * @brief AST header file
+ * @author Kristian Dlhos (xdlhosk00), Monika Kanova (xkanovm00)
  */
 #ifndef AST_H
 #define AST_H

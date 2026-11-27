@@ -1,6 +1,7 @@
 /**
  * @file scanner.c
  * @brief Scanner implementation
+ * @author Stefan Hamara (xhamars00)
  */
 #include <ctype.h>
 #include <stdbool.h>

@@ -1,6 +1,7 @@
 /**
  * @file ast.c
  * @brief AST implementation
+ * @author Kristian Dlhos (xdlhosk00), Monika Kanova (xkanovm00)
  */
 #include "ast.h"
 #include "symtable.h"

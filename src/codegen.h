@@ -1,6 +1,7 @@
 /**
  * @file codegen.h
  * @brief Code generation header file
+ * @author Frederik Remen (xremenf00), Stefan Hamara (xhamars00)
  */
 #ifndef CODEGEN_H
 #define CODEGEN_H

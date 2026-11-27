@@ -1,6 +1,7 @@
 /**
  * @file parser.h
  * @brief Parser header file
+ * @author Kristian Dlhos (xdlhosk00), Monika Kanova (xkanovm00)
  */
 #ifndef PARSER_H
 #define PARSER_H
