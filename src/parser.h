@@ -72,7 +72,6 @@ void parserFree(Parser *p);
  * @brief Parse function for the whole program
  *
  * @param p Parser to be used
- * @param rule Newline rule to be used
  * @return Returns a program root node
  */
 ASTNode *parseProgram(Parser *p);
@@ -105,7 +104,6 @@ void parseGlobalElementList(Parser *p, ASTNode *programNode);
  * @brief Parse function for the main function of the parsed program
  *
  * @param p Parser to be used
- * @param rule Newline rule to be used
  * @return Returns a main function node
  */
 ASTNode *parseMain(Parser *p);
@@ -203,7 +201,6 @@ ASTNode *parseFor(Parser *p);
  *
  * @param p Parser to be used
  * @param n Node of the for loop
- * @return Returns a for loop control node
  */
 void parseForControl(Parser *p, ASTNode *n);
 
@@ -227,7 +224,6 @@ void parseRangeOp(Parser *p, ASTNode *n);
  * @brief Parsing fo the optional by condition
  *
  * @param p Parser to be used
- * @param n Node of the for loop
  * @return Returns an optional by node
  */
 ASTNode *parseOptBy(Parser *p);

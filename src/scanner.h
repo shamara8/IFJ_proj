@@ -260,6 +260,7 @@ void tokenDtor(Token *token);
  * @brief Processes the current token and returns a Token data structure
  * @param scanner Pointer to the scanner data structure
  * @param type Type of the token to be processed
+ * @param rule Newline rule to be applied and checked
  * @return Token data structure
  * @warning !!!DANGER!!!: If the token is a string or identifier, this function creates a copy of the temporary token, therefore new allocated memory is created. This memory must be freed after use to avoid memory leaks.
  */
@@ -304,7 +305,6 @@ char getNextChar(Scanner *scanner);
 /**
  * @brief Adds the current character to the temporary token
  * @param scanner Pointer to the scanner data structure
- * @param cur Current character to be added
  */
 void addCurToTempToken(Scanner *scanner);
 

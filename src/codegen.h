@@ -264,7 +264,7 @@ void codegenDtor(Codegen *codegen);
  * @brief Function to append an instruction to the codegen's instruction list
  *
  * @param codegen Pointer to the Codegen structure
- * @param type Type of the instruction to append
+ * @param inst The instruction to append
  */
 void append(Codegen *codegen, Instruction inst);
 
