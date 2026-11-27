@@ -32,9 +32,9 @@ void exitScope() {
     currentTable = parentTable;
 }
 
-void *safeMalloc(size_t size){
+void *safeMalloc(size_t size) {
     void *ptr = malloc(size);
-    if (ptr == NULL){
+    if (ptr == NULL) {
         fprintf(stderr, "Error: Memory allocation failed\n");
         exit(99);
     }
