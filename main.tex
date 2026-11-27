@@ -87,8 +87,8 @@
     Zdrojový kód sme formátovali jednotne pomocou nástroja \texttt{clang-format}. \\
 
     \section{Popis využitia AI}
-    AI sme v projekte využívali primárne pri debuggovaní a na generovanie konkrétnych testov častí prekladača. Občasne sme AI používali aj na generovanie útržkov kódu, pričom každý takýto kód je riadne okomentovaný a skontrolovaný. \\
-    Použité AI nástroje: Claude Opus, Claude Sonnet, Gemini Argon, Deepseek
+    AI sme v projekte využívali primárne pri debuggovaní, vysvetľovaní problematiky a na generovanie konkrétnych testov častí prekladača. Občasne sme AI používali aj na generovanie útržkov kódu, pričom každý takýto kód je riadne okomentovaný a skontrolovaný. \\
+    Použité AI nástroje: Claude Opus, Claude Sonnet, Gemini Argon, Deepseek \\
     
     \clearpage
 
@@ -223,8 +223,8 @@
     21. <returnStatement> -> TOK_KW_RETURN <returnValue>
     22. <returnValue> -> <expression>
     23. <returnValue> -> eps
-    24. <main> -> TOK_KW_MAIN TOK_KW_DEF TOK_ID TOK_L_PARENTHESES TOK_R_PARENTHESES TOK_COLON TOK_KW_UNIT 
-                  TOK_ASSIGN <functionBody>
+    24. <main> -> TOK_KW_MAIN TOK_KW_DEF TOK_ID TOK_L_PARENTHESES TOK_R_PARENTHESES 
+                  TOK_COLON TOK_KW_UNIT TOK_ASSIGN <functionBody>
     25. <statement> -> <variable>
     26. <statement> -> <id>
     27. <statement> -> <if>
